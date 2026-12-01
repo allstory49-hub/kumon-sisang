@@ -6722,7 +6722,7 @@ function prtIncList(key){
         if(!x.elig)rem='달성'+(isS?50:eopAchMin())+'%까지 '+unit+' '+fmt1(isS?Math.max(0,Math.ceil(x.목표*0.5)-x.순증):needSunFor(eopAchMin(),x.목표,x.순증));
         else if(x.rank>3){var cut=x.rank<=10?3:x.rank<=20?10:x.rank<=30?20:30,t=arr[cut-1];if(t)rem=cut+'위까지 '+unit+' '+fmt1(isS?Math.max(0,Math.ceil(t.달성률*x.목표/100)-x.순증):needSunFor(t.달성률,x.목표,x.순증));}
         var row={_rank:x.rank,_code:x.소속코드,_win:x.pay>0,_fail:(x.elig?[]:['a']),nm:x.소속명,mg:x.관리자||'',m:fmt(x.목표),s:fmt1(x.순증),a:fmt1(x.달성률),
-          ex:x.exp?fmt(x.exp):'-',g:(x.pay?'지급':(x.exp?'조건미달':'-')),rem:rem};
+          ex:x.exp?fmt(x.exp):'-',g:(x.pay?(isS?'지급예정':'지급'):(x.exp?'조건미달':'-')),rem:rem};   // 스구N은 4분기(~12월) 진행 중이라 확정 전
         if(isS)QRANGE.Q4.filter(function(mk){return mk<=liveKey();}).forEach(function(mk,j){row['sm'+j]=fmt1((x.bm||{})[mk]||0);});return row;}),
       cutLabel:'상위 30위 (달성률 '+(isS?50:eopAchMin())+'%↑ 시 지급)',n:arr.length});
     return;
