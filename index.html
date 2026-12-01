@@ -842,7 +842,7 @@ function syncMgrNames(){   // 저장된 인센티브 자료(10CLUB·온공 Top)�
   var D=APP.club10&&APP.club10.data;if(D)Object.keys(D).forEach(function(c){var m=cur(c);if(m)D[c].mgr=m;});
   var O=APP.mastaTopOrg;if(O)Object.keys(O).forEach(function(c){var m=cur(c);if(m)O[c].관리자=m;});}
 async function loadClubElite(){
-  try{var r=await dfetch('cumulative/club10.json?t='+Date.now());if(r.ok)APP.club10=await r.json();}catch(e){APP.club10=null;}
+  try{var r=await dfetch('cumulative/club10.json?t='+Date.now());if(r.ok){APP.club10=await r.json();club10Final();}}catch(e){APP.club10=null;}
   try{var r2=await dfetch('cumulative/elite.json?t='+Date.now());if(r2.ok)APP.elite45=(await r2.json()).jiguk||{};}catch(e){APP.elite45=null;}
   try{var r3=await dfetch('cumulative/elite_jun.json?t='+Date.now());if(r3.ok)APP.elite6=(await r3.json()).jiguk||{};}catch(e){APP.elite6=null;}
   try{var r4=await dfetch('cumulative/mastatop6.json?t='+Date.now());if(r4.ok)APP.mastaTop6=(await r4.json()).jiguSaup||{};}catch(e){}
@@ -1344,11 +1344,16 @@ function club10Calc(cc,o){
   function t2(v){return Math.trunc(v*100+(v>=0?1e-9:-1e-9))/100;}
   return {base_ms:bms,base_per:t2(bp),cur_ms:cms,cur_per:t2(cp),tea:(ct||o.교사수9||0),tot_ms:bms+cms,tot_per:t2(bp+cp),tot_raw:bp+cp};
 }
+// 10 CLUB 확정 (11월 30일 마감): 진해지국 10호점 → 10호점까지 모두 달성 · 경쟁 종료
+var CLUB10_FINAL={'TN050':{rank:10,호점:'10호점 (26년 11월 달성)',잔여:0,시상:'10위'}};
+function club10Final(){if(!APP.club10)return;var N=APP.club10.notice=APP.club10.notice||{};Object.keys(CLUB10_FINAL).forEach(function(c){N[c]=Object.assign({},N[c]||{},CLUB10_FINAL[c]);});}
 function c10S(){var N=(APP.club10&&APP.club10.notice)||{},n=Object.keys(N).filter(function(c){return N[c].호점;}).length,left=Math.max(0,10-n);return {n:n,left:left,lbl:left>1?(n+1)+'~10호점':'10호점'};}   /* 달성 완료 호점 수 · 남은 호점 */
 function club10AdminStat(st){   // 관리자 인센티브 통계용 10 CLUB 한 줄
   if(!APP.club10||!APP.club10.data)return '';var D=APP.club10.data,N=APP.club10.notice||{},ca=[],CS=c10S();
   Object.keys(D).forEach(function(cc){if(N[cc]&&N[cc].호점)return;var k=club10Calc(cc,D[cc]);ca.push({nm:D[cc].nm,mgr:D[cc].mgr,per:k.tot_per,raw:k.tot_raw});});
-  ca.sort(function(a,b){return (b.per-a.per)||(b.raw-a.raw);});if(!ca.length)return '';
+  ca.sort(function(a,b){return (b.per-a.per)||(b.raw-a.raw);});
+  if(CS.left<=0)return st('[상시] 온공 10 CLUB','1~10호점 모두 달성 완료 · 10호점 진해지국 확정 (11/30 마감)',10,'개','마감',null,"prtClub10()");
+  if(!ca.length)return '';
   var hit=ca.filter(function(x){return x.per>=10;}).length;
   return st('[상시] 온공 10 CLUB','1~'+CS.n+'호점 달성 · '+CS.lbl+' 경쟁 · 1위 '+ca[0].nm+' '+ca[0].mgr+' 누적 인당 '+fmtD2(ca[0].per)+' · 인당 10 달성 '+fmt(hit)+'개',Math.min(CS.left,ca.length),'개','상위 '+CS.left+'개',null,"prtClub10()");}
 function c10L(){var m=curMonth();return {b:'~'+(m-1)+'월',c:m+'월',t:'~'+m+'월'};}
@@ -1368,12 +1373,15 @@ function club10Card(){
   // 본인이 이미 1~7호점
   if(N[code]&&N[code].호점){var o=N[code];
     return '<div class="incsec"><div class="incsech"><span>🏅 [상시] 온공 10 CLUB <span class="rqbadge">상대평가</span></span>'+shareBtn+'</div>'
-      +'<div class="ib gr" style="margin-top:0">📅 1~'+c10S().n+'호점 달성 완료 · '+c10S().lbl+' 달성 시까지</div>'
+      +'<div class="ib gr" style="margin-top:0">📅 1~'+c10S().n+'호점 달성 완료 · '+(c10S().left<=0?'<b>10호점까지 모두 확정</b> (11월 30일 마감)':c10S().lbl+' 달성 시까지')+'</div>'
       +'<div class="incres win">🎖️ 이미 '+o.호점+'으로 선정 완료!</div>'
       +'<div class="icgift">🎁 현판 제막식·오찬(교사/관리자×1.5만)·신형 사물함 교체 · 대표님/사업센터장님 지국 방문</div>'
       +lockedHtml
-      +'<div class="ib bl" style="margin-bottom:0">· 1~'+c10S().n+'호점은 이미 달성 완료 · 이번 인센티브는 '+c10S().lbl+' 선정이에요.</div></div>';
+      +'<div class="ib bl" style="margin-bottom:0">'+(c10S().left<=0?'· 1~10호점 모두 달성 완료 · 온공 10 CLUB 인센티브는 10호점 선정으로 마감됐어요.':'· 1~'+c10S().n+'호점은 이미 달성 완료 · 이번 인센티브는 '+c10S().lbl+' 선정이에요.')+'</div></div>';
   }
+  if(c10S().left<=0)return '<div class="incsec"><div class="incsech"><span>🏅 [상시] 온공 10 CLUB</span>'+shareBtn+'</div>'
+    +'<div class="ib gr" style="margin-top:0">🏁 <b>1~10호점 모두 달성 완료</b> · 10호점 진해지국 확정 (11월 30일 마감)</div>'+lockedHtml
+    +'<div class="ib bl" style="margin-bottom:0">· 온공 10 CLUB 인센티브는 10호점 선정으로 마감됐어요.</div></div>';
   // 남은 호점 경쟁: 달성완료 호점 제외한 지국들, ~9월 누적 인당순증 순
   var arr=[];
   Object.keys(D).forEach(function(cc){if(N[cc]&&N[cc].호점)return;   // 달성완료 제외
