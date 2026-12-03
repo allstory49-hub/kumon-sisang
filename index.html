@@ -2671,7 +2671,7 @@ function adminInc11(){
   return head+incStatSort(body);
 }
 
-// ═════════════ 12월 인센티브 (임시 · 12월 영업방향 보고서 v2 기준) ═════════════
+// ═════════════ 12월 인센티브 (12월 영업방향 보고서 v2 기준) ═════════════
 // 노출: 실적일이 12월이 되면 자동 · 미리보기: 주소 뒤 ?dec=1 또는 관리자 통계의 「12월 미리보기」
 var DEC_M=12,DEC_CONTACT=OCT_CONTACT,GIFT12_P=28600;
 function decOn(){return curMonth()>=12||!!S.decPrev||/[?&]dec=1/.test(location.search);}
@@ -2857,7 +2857,7 @@ function adminInc12(){
   var roles=['교사','지구','지국','사업국','총국'];if(!S.aincRole||roles.indexOf(S.aincRole)<0)S.aincRole='교사';
   var rtab='<div class="rtog jsub">'+roles.map(function(r){return '<button class="rtb'+(S.aincRole===r?' on':'')+'" onclick="S.aincRole=\''+r+'\';S.jtab=null;renderAdmin()">'+r+'</button>';}).join('')+'</div>';
   var prev=curMonth()<12;
-  var head='<div class="mt">12월 인센티브 통계 <span class="rqbadge" style="background:#E8590C">임시</span>'+(prev?'<button class="prtb" style="float:right" onclick="S.decPrev=0;renderAdmin()">↩ 11월 보기</button>':'')+'</div><div class="ib gr">📅 '+(APP.meta.date||'-')+' 기준'+(prev?' · <b>아직 11월 실적이라 12월 기준을 11월 실적에 적용한 값이에요 (현장 미노출)</b>':'')+'</div>'+rtab;
+  var head='<div class="mt">12월 인센티브 통계'+(prev?'<button class="prtb" style="float:right" onclick="S.decPrev=0;renderAdmin()">↩ 11월 보기</button>':'')+'</div><div class="ib gr">📅 '+(APP.meta.date||'-')+' 기준'+(prev?' · <b>아직 11월 실적이라 12월 기준을 11월 실적에 적용한 값이에요 (현장 미노출)</b>':'')+'</div>'+rtab;
   function st(title,sub,n,unit,pTxt,amt,share){return '<div class="incstat"><div class="isl">'+title+'<span class="issub">'+sub+'</span></div><div class="isr"><span class="isn">'+fmt(n)+unit+'</span><span class="isp">'+pTxt+'</span><span class="isamt">'+(amt==null?'':(typeof amt==='string'?amt:'예상 '+fmt(amt)+'원'))+'</span>'+(share?prtBtn(share):'')+'</div></div>';}
   function pc(x,t){return t?(x/t*100).toFixed(1)+'%':'-';}
   var body='',q=APP.q3cur||{};
