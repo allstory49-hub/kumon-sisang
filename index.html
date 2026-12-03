@@ -5827,7 +5827,7 @@ function prtRender(){
         else if(/전월말/.test(cl.h)&&v!=='—'&&v!=='')cc.push('pos');
         var rem=prtIsRemCol(cl)&&v&&v!=='-'&&!r._me;
         var ist0=rem?('color:'+(tdk?'#FFE3E3':'#DC2626')+';font-weight:800'):(tdk?'color:#fff':'');
-        if(r._red&&r._red[cl.k])ist0='background:#FFE3E3;color:#C92A2A;font-weight:800';   // 조건 미달 칸 빨간색
+        if(!r._me&&r._fail&&r._fail.indexOf(cl.k)>=0)ist0='background:#FCE4EC;color:#D6336C;font-weight:800';   // 못 채운 기준 칸 빨간색 (이미지·엑셀과 같은 색)
         if(prtIsCrit(cl))ist0+=(ist0?';':'')+CB+(i===rows.length-1?';border-bottom:3px solid '+PRT_CRIT:'');
         var ist=ist0?' style="'+ist0+'"':'';
         return '<td'+(cc.length?' class="'+cc.join(' ')+'"':'')+ist+'>'+prtEsc(v)+'</td>';
@@ -5970,7 +5970,7 @@ function prtEliteQ(lv,q){
         else rem='자격 충족(20위 밖)';
       }
       return perFill({_rank:x.rank,_me:(x.사번===mySb),_win:win,_code:x.소속코드,_no:x.사번,소속명:x.소속명,관리자:x.관리자||'',
-        _red:{cc:x.달성률<100,d:x.D순증<1},   // 자격 조건(달성률 100%↑ · D순증 1↑) 미달 칸 빨간색
+        _fail:[].concat(x.달성률<100?['cc']:[]).concat(x.D순증<1?['d']:[]),   // 자격 조건(달성률 100%↑ · D순증 1↑) 미달 칸 빨간색 (출력·이미지·엑셀 공통)
         a:fmt(Math.round(x.목표)),b:fmt1(x.순증),cc:fmt1(x.달성률),d:fmt(x.D순증),e:x.자격?'충족':'미충족',rem:rem},{pm:x.목표-x.cm,ps:x.순증-x.cs,cm:x.cm,cs:x.cs});}),
     cut:20,cutLabel:'시상 T/O 상위 20명',cutLine:true,n:30
   });
@@ -6152,7 +6152,7 @@ function prtImage(){
   var pad=14, W=Math.max(620,tableW+pad*2);
   if(W>tableW+pad*2){var extra=W-pad*2-tableW;var per=extra/cols.length;cw=cw.map(function(w){return w+per;});tableW=W-pad*2;}
   var cutAfter=-1;
-  if(PRT.cut&&!PRT.hasWin){for(var i=0;i<rows.length;i++){if((rows[i]._rank||i+1)<=PRT.cut)cutAfter=i;}}
+  if(PRT.cut&&(!PRT.hasWin||PRT.cutLine)){for(var i=0;i<rows.length;i++){if((rows[i]._rank||i+1)<=PRT.cut)cutAfter=i;}}
   var nRows=rows.length+(meExtra?1:0)+(PRT.foot?1:0);
   if(PRT.critParts&&!PRT.banner){var _mc=document.createElement('canvas').getContext('2d');_mc.font='700 14px '+FF;CRL=prtCritWrap(PRT.critParts,tableW-150,function(t){return _mc.measureText(t).width;});infoH=30+CRL.length*24+16;}
   var H=titleH+infoH+headH+nRows*rowH+(meExtra?8:0)+footH+pad;
@@ -6558,7 +6558,7 @@ function prtExcel(){
         fill:{fgColor:{rgb:argb(bg)}},
         numFmt:nf,
         alignment:{vertical:'center',horizontal:'center',wrapText:false},
-        border:{top:bd,bottom:bd,left:bd,right:bd}};
+        border:{top:bd,bottom:((PRT.cut&&(!PRT.hasWin||PRT.cutLine)&&rank===PRT.cut&&!rec._foot)?{style:'medium',color:{rgb:argb('E8590C')}}:bd),left:bd,right:bd}};   // 시상 T/O 경계 주황 선
     }
   }
   // 열 너비
