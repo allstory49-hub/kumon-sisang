@@ -5800,7 +5800,7 @@ function prtRender(){
       r2+='<th'+(cl.num?' class="num"':'')+crTh(cl)+'>'+prtEsc(cl.h)+'</th>';});
     head=r1+'</tr>'+r2+'</tr>';}
   var firstOut=-1;
-  if(!PRT.hasWin)rows.forEach(function(r,i){var rk=r._rank||(i+1);if(PRT.cut&&rk>PRT.cut&&firstOut<0)firstOut=i;});
+  if(!PRT.hasWin||PRT.cutLine)rows.forEach(function(r,i){var rk=r._rank||(i+1);if(PRT.cut&&rk>PRT.cut&&firstOut<0)firstOut=i;});   // cutLine: 선정 표시가 있어도 시상 T/O 선 표시
   var lastIdx=PRT.cols.length-1;
   var anyHi=PRT.cols.some(function(c){return c.hi;});
   if(PRT.foot)rows=rows.concat([PRT.foot]);
@@ -5985,7 +5985,7 @@ function prtTopTour(lv){
   var cutRate=(arr.length>=TO)?arr[TO-1].달성률:null;   // 커트라인(TO위)의 달성률
   prtOpen({
     title:'['+QN()+'] TOP TOUR ('+lv+') · 누적 달성률 순위',
-    sub:(curQ()==='Q3'?'누적 순증 1↑':'누적 달성률 100%↑')+' · 달성률 '+lv+'장 상위 '+TO+'명 시상 · 대상 '+fmt(arr.length)+'개 · 시상 '+TO+'명 + 아래 5개 표시',
+    sub:(curQ()==='Q3'?'누적 순증 1↑':'누적 달성률 100%↑')+' · 달성률 '+lv+'장 상위 '+TO+'명 시상 · 대상 '+fmt(arr.length)+'개',
     cols:[{h:'소속',k:'소속명'},{h:'관리자',k:'관리자'}].concat(perCols(curQ(),{mok:'a',sun:'b',ach:'cc'})).concat([{h:'자격',k:'d'},{h:'선정까지',k:'rem'}]),
     rows:arr.map(function(x,i){
       var win=(i<TO&&ttQual(x));
@@ -5997,7 +5997,7 @@ function prtTopTour(lv){
       }
       return perFill({_rank:i+1,_me:(x.code===me),_win:win,_code:x.code,소속명:x.소속명,관리자:x.관리자,
         a:fmt(Math.round(x.목표)),b:fmt1(x.순증),cc:fmt1(x.달성률),d:(ttQual(x)?'충족':'미충족'),rem:rem},perSplit(x.code,curQ()));}),
-    cut:TO,cutLabel:'시상 T/O 상위 '+TO+'명',n:Math.min(arr.length,TO+5)   // 공유: 시상 인원 + 그 아래 5개까지만
+    cut:TO,cutLabel:'시상 T/O 상위 '+TO+'명',cutLine:true,n:arr.length   // 전체 표시: 시상 T/O 선 + 맨 하위 5개 빨간색
   });
 }
 function prtSejong(lv){
