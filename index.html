@@ -1995,6 +1995,7 @@ var SGN_T={JH000:87,JI000:77,JJ000:106,JK000:53,JL000:80,JM000:80,JO000:74,
   RH000:81,RI000:84,RJ000:56,RK000:55,RL000:52,
   SA000:37,SB000:42,SC000:40,SG000:54,SH000:56,SI000:26,
   TG000:60,TH000:78,TJ000:47,TK000:73,TL000:89,TM000:85,TN000:87,TO000:49};
+function sgnTargets(){if(!orgRemapOn())return SGN_T;var o={};Object.keys(SGN_T).forEach(function(c){o[ORG_CODE_MAP[c]||c]=SGN_T[c];});return o;}   // 12월 조직개편: 목표표는 개편 전 코드 → 새 코드로 읽음 (NG000→JP000 등)
 var SGN_CHONG={J:557,K:945,N:342,R:328,S:255,T:568};
 // 사업국 10월 특별 운영비 (만원)
 var EOP_OPS10={JH000:19.4,JI000:18.2,JJ000:24.0,JK000:16.1,JL000:19.6,JM000:21.4,JO000:16.6,
@@ -2149,7 +2150,8 @@ function eopRank10(){
   return arr;
 }
 function eopSgnRank(){
-  var arr=Object.keys(SGN_T).map(function(c){var o=(APP.q3cur||{})[c]||{},f=q3get(c,'Q4')||{},t=SGN_T[c],s=Number(f.스구N)||0,tn=Number(f.교사수당월)||0;
+  var ST=sgnTargets();
+  var arr=Object.keys(ST).map(function(c){var o=(APP.q3cur||{})[c]||{},f=q3get(c,'Q4')||{},t=ST[c],s=Number(f.스구N)||0,tn=Number(f.교사수당월)||0;
     var bm={};QRANGE.Q4.forEach(function(mk){if(mk<=liveKey()){var mo=monthOrg(mk)[c];bm[mk]=mo?(Number(mo.스구N)||0):0;}});
     return {소속코드:c,소속명:o.소속명||c,관리자:o.관리자||'',목표:t,순증:s,bm:bm,달성률:t?q3flr(s/t*100,1):0,
       ilPer:tn?q3flr((Number(f.일반순증)||0)/tn,3):0,dPer:tn?q3flr((Number(f.D순증)||0)/tn,3):0};});
