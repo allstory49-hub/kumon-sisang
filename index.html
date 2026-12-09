@@ -5704,6 +5704,8 @@ function prtOpen(cfg){
     var filtered;
     if(sc==='chong')filtered=base.filter(function(r){return (r._code||'').charAt(0)===myChong;});
     else if(sc==='saup')filtered=base.filter(function(r){return (r._code||'').slice(0,2)===mySaup;});
+    else if(sc.indexOf('ch:')===0)filtered=base.filter(function(r){return (r._code||'').charAt(0)===sc.charAt(3);});   // 관리자: 총국 선택
+    else if(sc.indexOf('ep:')===0)filtered=base.filter(function(r){return (r._code||'').slice(0,2)===sc.slice(3,5);});   // 관리자: 사업국 선택
     else filtered=base.slice();
     // 순위 재부여(범위 내)·cut 조정
     filtered=filtered.map(function(r,i){var o={};for(var k in r)o[k]=r[k];return o;});
@@ -5720,6 +5722,8 @@ function prtOpen(cfg){
     if(saupOrg)saupNm=(saupOrg.소속명||'').replace(/사업국$/,'');
     else saupNm=(u.소속명||'').replace(/사업국$/,'');
     var scLabel=sc==='chong'?chongNameOf(myCode):(sc==='saup'?saupNm+' 사업국':'전사');
+    if(sc.indexOf('ch:')===0)scLabel=chongNameOf(sc.charAt(3)+'1000');
+    if(sc.indexOf('ep:')===0){var _eo=(APP.q3cur||{})[sc.slice(3,5)+'000'];scLabel=((_eo&&_eo.소속명)||sc.slice(3,5)).replace(/(사업국|사업)$/,'')+' 사업국';}
     PRT.sub=(PRT._subAll||'').replace(/·\s*(전사|대상[^·]*)/,'')+' · '+scLabel+' '+fmt(filtered.length)+'개';
     PRT.title=(PRT._titleAll||'')+' ('+scLabel+')';
   }
@@ -5735,6 +5739,15 @@ function prtOpen(cfg){
     +'<button class="prtb" data-sc="chong">총국</button>'
     +'<button class="prtb" data-sc="saup">사업국</button>'
     +'</div>'):'';
+  var admScope=hasCode&&!myCode&&S.type==='admin';   // 관리자: 소속이 없어 총국·사업국을 직접 골라 조회
+  if(admScope){
+    var _q=APP.q3cur||{},_chs=Object.keys(_q).filter(function(c){return _q[c].lv==='총국';}).sort();
+    var _sel='padding:9px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--card2);color:var(--t1);font-size:13.5px;font-weight:600;flex:1;min-width:0';
+    scopeUI='<div style="font-size:12.5px;font-weight:700;color:var(--t2);margin-bottom:8px">조회 범위</div>'
+      +'<div style="display:flex;gap:6px;margin-bottom:16px"><select id="prtChSel" style="'+_sel+'"><option value="">전사</option>'
+      +_chs.map(function(c){return '<option value="'+c.charAt(0)+'">'+chongNameOf(c)+'</option>';}).join('')+'</select>'
+      +'<select id="prtEpSel" style="'+_sel+'"><option value="">사업국 전체</option></select></div>';
+  }
   function bodyHTML(){
     var tot2=PRT.rows.length;
     var opts2=[30,50,100,tot2].filter(function(v,i,a){return v<=tot2&&a.indexOf(v)===i;});
@@ -5779,6 +5792,18 @@ function prtOpen(cfg){
       if(cn)cn.innerHTML=PRT.hasWin?'· 시상금 급간별 색 (진한색 = 달성 · 연한색 = 미달성) · 빨간 숫자 = 잔여':(PRT.cut?'· 시상 대상 '+fmt(PRT.cut)+'명까지 · 급간별 색 (진한색 = 달성) · 빨간 숫자 = 잔여':'');
       bindN();hint();
     };});
+  }
+  if(admScope){
+    var chS=ov.querySelector('#prtChSel'),epS=ov.querySelector('#prtEpSel');
+    function refresh(sc){applyScope(sc);PRT.n=Math.min(PRT.n,PRT.rows.length)||PRT.rows.length;
+      ov.querySelector('#prtTitle').textContent=PRT.title;ov.querySelector('#prtNwrap').innerHTML=bodyHTML();
+      var cn=ov.querySelector('#prtCutNote');if(cn)cn.innerHTML=PRT.hasWin?'· 시상금 급간별 색 (진한색 = 달성 · 연한색 = 미달성) · 빨간 숫자 = 잔여':(PRT.cut?'· 시상 대상 '+fmt(PRT.cut)+'명까지 · 급간별 색 (진한색 = 달성) · 빨간 숫자 = 잔여':'');
+      bindN();hint();}
+    chS.onchange=function(){var L=chS.value,q=APP.q3cur||{};
+      var eps=L?Object.keys(q).filter(function(c){return q[c].lv==='사업국'&&c.charAt(0)===L;}).sort():[];
+      epS.innerHTML='<option value="">사업국 전체</option>'+eps.map(function(c){return '<option value="'+c.slice(0,2)+'">'+String(q[c].소속명||c).replace(/(사업국|사업)$/,'')+'</option>';}).join('');
+      PRT.n=PRT._allRows.length;refresh(L?'ch:'+L:'all');};
+    epS.onchange=function(){PRT.n=PRT._allRows.length;refresh(epS.value?'ep:'+epS.value:(chS.value?'ch:'+chS.value:'all'));};
   }
   ov.querySelector('#prtX').onclick=function(){ov.remove();};
   ov.querySelector('#prtImg').onclick=function(){ov.remove();prtImage();};
