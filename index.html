@@ -918,7 +918,7 @@ async function doLogin(){
   var pw=document.getElementById('upw').value.trim();
   document.getElementById('lerr').textContent='';
   if(!id||!pw){document.getElementById('lerr').textContent='이름과 사번을 입력하세요.';return;}
-  if(!APP.pw)await loadPw();
+  await loadPwFresh();   // 로그인마다 최신 비밀번호 목록 (다른 기기에서 바꾸거나 초기화한 것 바로 반영)
   if(ADMIN_H[id]){var ak='a:'+id,okA=APP.pw.users[ak]?(await pwHash(APP.pw.users[ak].s+'|'+pw))===APP.pw.users[ak].h:(await pwHash('kadm|'+pw))===ADMIN_H[id];
     if(okA){S.pwKey=ak;S.pwName=id;S.pwDef=!APP.pw.users[ak];showPage('ap');renderAdmin();pwAfterLogin();return;}}
   if(isClosedDay()){document.getElementById('lerr').textContent=CLOSED_MSG;return;}   // 월마감일: 관리자 외 조회 차단
@@ -949,6 +949,7 @@ async function doLogin(){
 /* ───── 비밀번호 변경 (조직장·관리자) · 해시로만 저장(cumulative/pw.json) ───── */
 var ADMIN_H={"한정호":"0e6eb73a356bf528757d5168fcfbe4adc2f7c7e4a745b274fe4b2dbd4a8acbaa","김해영":"ade801e472d0e9fdad15588cb622c32c64c725f51eb1321b38650611db963844","안선욱":"29e2633920c649926459f764ca99889626ce97abe86a925ccd794d5a44406cf7","정은혜":"1479ceec11d031bf1a39089ff6117b3966dba5b7ac592391b4cf1fa82555c681","강명식":"dade59079e007c6637f6bb8771260244698b1d4b31877579cfb39008edf93730","김성희":"e9353403fbad7bd9ceb32ef80a43f824e687ed72248f03a29905f5d177e2a835"};   // 관리자 기본 비밀번호(해시)
 async function pwHash(t){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(function(x){return ('0'+x.toString(16)).slice(-2);}).join('');}
+async function loadPwFresh(){try{var r=await dfetch('cumulative/pw.json?t='+Date.now());if(r.ok){APP.pw=await r.json();APP.pw.users=APP.pw.users||{};return;}}catch(e){}if(!APP.pw)await loadPw();}   // 실패하면 기존 목록 유지
 async function loadPw(){try{var r=await dfetch('cumulative/pw.json?t='+Date.now());APP.pw=r.ok?await r.json():{users:{}};}catch(e){APP.pw={users:{}};}APP.pw.users=APP.pw.users||{};}
 async function pwOrgOk(sabun,pw){var u=APP.pw.users['o:'+sabun];if(u)return (await pwHash(u.s+'|'+pw))===u.h;return String(sabun)===pw;}
 function pwAfterLogin(){if(S.pwDef&&!S.peek){try{if(sessionStorage.getItem('pwskip_'+S.pwKey))return;}catch(e){}setTimeout(function(){pwOpen(true);},300);}}
