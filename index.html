@@ -943,7 +943,7 @@ async function doLogin(){
       전월말:o2.교사수,전월말순증:null,특별점수:0,태블릿점수:0,스구N재약정:0};
     S.type='org';S.pos=o2.lv;S.inSisang=false;S.tab='my';S.pwKey='o:'+String(o2.사번);S.pwName=id;S.pwDef=!APP.pw.users[S.pwKey];goChooser(id);pwAfterLogin();return;
   }
-  document.getElementById('lerr').textContent='이름 또는 비밀번호가 올바르지 않습니다.';
+  document.getElementById('lerr').innerHTML='이름 또는 비밀번호가 올바르지 않습니다.<br>로그인이 안 되면 관리자에게 문의하세요.';
 }
 
 /* ───── 비밀번호 변경 (조직장·관리자) · 해시로만 저장(cumulative/pw.json) ───── */
