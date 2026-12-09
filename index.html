@@ -835,7 +835,10 @@ async function loadSejongPrev(){try{var r=await dfetch('sejong/prev25.json?t='+D
 async function loadSejongMetrics(){try{var r=await dfetch('sejong/metrics.json?t='+Date.now());if(r.ok){var j=await r.json();APP.sejongMet=j.data;APP.sejongMetAsof=j.asof||'';}}catch(e){APP.sejongMet=null;}}
 async function loadCumEnv(){try{var r=await dfetch('cumulative/env_q2.json?t='+Date.now());if(r.ok){var j=await r.json();APP.cumEnv=j.months45;}}catch(e){APP.cumEnv=null;}}
 async function loadMastaTopOrg(){try{var r=await dfetch('cumulative/mastatop_orgs.json?t='+Date.now());if(r.ok){var j=await r.json();APP.mastaTopOrg=j.orgs||{};}}catch(e){APP.mastaTopOrg=null;}}
-async function loadMastaTopTea(){try{var r=await dfetch('cumulative/mastatop_teachers.json?t='+Date.now());if(r.ok){var j=await r.json();APP.mastaTopTea=j.teachers||{};}}catch(e){APP.mastaTopTea=null;}}
+// 원본 파일에서 글자 수 제한으로 '동의정부1지'처럼 잘린 지구명 → '동의정부1지구'
+function fixJiName(n){return (typeof n==='string'&&/\d지$/.test(n))?n+'구':n;}
+function fixOrgNames(d){if(!d)return d;Object.keys(d).forEach(function(c){var o=d[c];if(o&&typeof o==='object'&&o.소속명!=null)o.소속명=fixJiName(o.소속명);});return d;}
+async function loadMastaTopTea(){try{var r=await dfetch('cumulative/mastatop_teachers.json?t='+Date.now());if(r.ok){var j=await r.json();APP.mastaTopTea=fixOrgNames(j.teachers||{});}}catch(e){APP.mastaTopTea=null;}}
 async function loadJjk(){try{var r=await dfetch('cumulative/jigujikyeora.json?t='+Date.now());if(r.ok){APP.jjk45=(await r.json()).jigu||{};}var r2=await dfetch('cumulative/jigujikyeora_jun.json?t='+Date.now());if(r2.ok){APP.jjk6=(await r2.json()).jigu||{};}}catch(e){APP.jjk45=APP.jjk45||{};APP.jjk6=APP.jjk6||{};}}
 function syncMgrNames(){   // 저장된 인센티브 자료(10CLUB·온공 Top)의 관리자명을 현재 ③소평 관리자로 맞춤 (인사이동 반영)
   var q=APP.q3cur||{};function cur(c){return q[c]&&q[c].관리자?q[c].관리자:null;}
@@ -856,6 +859,7 @@ async function loadClubElite(){
   try{var r7=await dfetch('cumulative/env_final.json?t='+Date.now());if(r7.ok){var ef=(await r7.json()).jiguk||{};APP.incEnv=[];APP.incEnvMap={};Object.keys(ef).forEach(function(code){var o={소속코드:code,소속명:ef[code].소속명,관리자:ef[code].관리자,인당순증:ef[code].인당순증,순증합:ef[code].순증합,교사평균:ef[code].교사평균,교사6월:ef[code].교사6월,선정:ef[code].선정};APP.incEnv.push(o);APP.incEnvMap[code]=o;});}}catch(e){}
   try{var q1=await dfetch('cumulative/q3cur.json?t='+Date.now());if(q1.ok)APP.q3cur=(await q1.json()).org||{};}catch(e){APP.q3cur={};}
   try{var q2=await dfetch('cumulative/q3cum.json?t='+Date.now());if(q2.ok)APP.q3cum=await q2.json();}catch(e){APP.q3cum={months:[],byMonth:{}};}
+  fixOrgNames(APP.q3cur);Object.keys((APP.q3cum&&APP.q3cum.byMonth)||{}).forEach(function(mk){fixOrgNames(APP.q3cum.byMonth[mk]);});
   try{var q3=await dfetch('cumulative/q3cur_tea.json?t='+Date.now());if(q3.ok)APP.q3curTea=(await q3.json()).tea||{};}catch(e){APP.q3curTea={};}
   try{var q4=await dfetch('cumulative/q3cum_tea.json?t='+Date.now());if(q4.ok)APP.q3cumTea=(await q4.json()).tea||{};}catch(e){APP.q3cumTea={};}
 }
@@ -7322,7 +7326,7 @@ function parseSopyeongOrg(data){
     var nm0=String(r[1]||'').trim();
     if(!lv){if(nm0==='구몬사업본부'){cc='HQ';lv='본부';}else if(cc==='X1000'){lv='센터';}else continue;}   // 전사(사업본부)·구몬학습센터 합계 행
     var sj=Number(r[32])||0;
-    m[cc]={lv:lv,소속명:String(r[1]||'').trim(),관리자:String(r[2]||'').trim(),사번:String(r[3]||'').trim().split('.')[0],
+    m[cc]={lv:lv,소속명:fixJiName(String(r[1]||'').trim()),관리자:String(r[2]||'').trim(),사번:String(r[3]||'').trim().split('.')[0],
       순증:sj,일반순증:sj,목표:Number(r[33])||0,달성률:q3flr(Number(r[35])||0,1),
       D순증:Number(r[16])||0,퇴회:Number(r[30])||0,과목수:Number(r[5])||0,교사수:Number(r[4])||0,스구N:Number(r[54])||0,입회:Number(r[26])||0,당일입회:Number(r[25])||0,삭제당일:Math.abs(Number(r[28])||0),삭제누적:Math.abs(Number(r[29])||0)};
   }
