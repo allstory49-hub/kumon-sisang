@@ -905,7 +905,7 @@ function renderBadge(){
   var el=document.getElementById('dbadge');
   if(APP.meta&&APP.meta.date){
     el.style.display='block';
-    el.innerHTML='<div class="ib gr" style="margin-bottom:0">📅 최신 데이터: <b>'+APP.meta.date+'</b> 기준 · 교사 '+(APP.meta.total||0).toLocaleString()+'명</div>';
+    el.innerHTML='<div class="ib gr" style="margin-bottom:0">📅 최신 데이터: <b>'+APP.meta.date+'</b> 기준</div>';
   }else{
     el.style.display='block';
     el.innerHTML='<div class="ib am" style="margin-bottom:0">아직 업로드된 데이터가 없습니다. 관리자 업로드 후 조회 가능합니다.</div>';
