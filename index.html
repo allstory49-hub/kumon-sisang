@@ -6659,7 +6659,7 @@ function prtIncList(key){
     var wm=am.filter(function(x){return x.r.pay>0;}).length;
     prtOpen({title:'[12월] 지구 회원순증 인센티브',sub:'회원순증 20↑ 3만·15↑ 2만·10↑ 1.5만·5↑ 1만·1↑ 0.5만 × 교사수 · 대상 '+fmt(wm)+'개 / 전체 '+fmt(am.length)+'개',
       cols:[{h:'지구',k:'nm'},{h:'지구장',k:'mg'},{h:'회원순증',k:'ns',num:1,hi:1},{h:'교사수',k:'tno',num:1},{h:'단가(만)',k:'u',num:1},{h:'시상금',k:'pay',num:1}],
-      rows:am.map(function(x,i){return {_rank:i+1,_win:x.r.pay>0,nm:x.nm,mg:x.mg,ns:fmt(x.r.ns),tno:fmt(x.r.tno),u:x.r.unit?fmtD(x.r.unit):'-',pay:x.r.pay?fmt(x.r.pay):'-'};}),n:Math.min(50,am.length)});
+      rows:am.map(function(x,i){return {_rank:i+1,_code:x.code,_win:x.r.pay>0,nm:x.nm,mg:x.mg,ns:fmt(x.r.ns),tno:fmt(x.r.tno),u:x.r.unit?fmtD(x.r.unit):'-',pay:x.r.pay?fmt(x.r.pay):'-'};}),n:Math.min(50,am.length)});
     return;
   }
   if(key==='wol11'){
