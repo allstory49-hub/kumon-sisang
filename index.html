@@ -1705,7 +1705,7 @@ function rankTop20All(sorted,myCode){
       +'<div class="r20-col"><div class="r20-cv">'+fmt1(x.달성률)+'<span class="r20-cu">%</span></div></div>'
       +'<div class="r20-col"><div class="r20-cv" style="color:'+((x.D순증||0)>=1?'var(--green)':'var(--t2)')+'">'+fmt(x.D순증)+'</div></div></div>';}
   var header='<div class="r20 r20h"><div class="r20-n">#</div><div class="r20-nm">지구</div><div class="r20-col" style="font-size:10px">누적목표</div><div class="r20-col" style="font-size:10px">누적순증</div><div class="r20-col">달성률</div><div class="r20-col">D순증</div></div>';
-  var rows=top.map(function(x){return row(x,x.rank);}).join('');
+  var rows=top.map(function(x){return row(x,x.rank);}).join('')+(top.length>=20?'<div class="r20cutline">— 시상 기준선 (상위 20명) —</div>':'');   // 시상 순위 표시
   var myExtra='';
   if(myCode){var mi=-1;for(var k=0;k<sorted.length;k++){if(sorted[k].소속코드===myCode){mi=k;break;}}
     if(mi>=20)myExtra='<div class="r20cut">···</div>'+row(sorted[mi],sorted[mi].rank);}
@@ -2976,7 +2976,7 @@ function coffeeCard(){
     +'</div>'
     +'<div class="incres '+(win?'win':'lose')+'">'+(win?'🎉 커피차 지원 대상! (현재 1위)':(me?'현재 '+me.rank+'위'+(me.자격?'':' · 달성률 50% 달성 시 시상 대상'):'집계 대상 명단에 없어요'))+'</div>'
     +remain+(me?perHtml(perSplit(me.소속코드,'H2'),'H2'):'')
-    +'<div class="r20wrap"><div class="r20head">📊 총국 누적 달성률 순위</div>'+header+arr.map(row).join('')+'</div>'
+    +'<div class="r20wrap"><div class="r20head">📊 총국 누적 달성률 순위</div>'+header+arr.map(function(x,i){return row(x)+(x.rank===1&&arr.length>1?'<div class="r20cutline">— 시상 기준선 (1위 총국) —</div>':'');}).join('')+'</div>'
     +'<div class="ib am" style="margin-bottom:0">⚠️ 하반기(7~12월) 누적 기준이며, 현재는 '+(curQ()==='Q3'?'3분기(7~9월)':'7월~'+curMonth()+'월')+' 실적까지 반영된 잠정 순위예요.</div>'
     +'<div class="ib bl" style="margin-bottom:0">· 시상금 대신 27년 1월 총국 전략회의에 커피차가 지원돼요.</div></div>';
 }
@@ -5161,7 +5161,7 @@ function prtCoffee(){
       else if(i>0)rem='1위까지 순증 '+fmt1(needSunFor(arr[0].ach,x.mok,x.sun));
       return perFill({_rank:i+1,_me:(x.code===me),_code:x.code,_win:(i===0&&ok),_fail:(ok?[]:['d']),nm:x.nm,mgr:x.mgr,
       a:fmt(Math.round(x.mok)),b:fmt1(x.sun),cc:fmt(x.D),d:fmt1(x.ach),rem:rem},perSplit(x.code,'H2'));}),
-    cutLabel:'1위 총국 (누적 달성률 50%↑)',n:arr.length
+    cut:1,cutLine:true,cutLabel:'1위 총국 (누적 달성률 50%↑)',n:arr.length   // 시상 기준선
   });
 }
 function adminInc10(){
