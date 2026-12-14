@@ -423,6 +423,7 @@ input,button{font-family:inherit;font-size:14px}
 .o2cols .r20-col2{flex:1 1 0;width:auto;min-width:0}
 .o2cols .o2tot{flex:1.15 1 0}
 .r20.o2h .o2cols{flex-basis:auto}
+.lltb th,.lltb td{padding:6px 5px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
 .r20cutline{font-size:10px;font-weight:800;color:#E8590C;text-align:center;padding:4px;background:rgba(232,89,12,.08);border-top:2px dashed #E8590C}
 .incgrid4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .ig4{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:11px 10px;text-align:center}
@@ -792,7 +793,7 @@ async function saveToGitHub(bakedJs){
   await loadJaeExpFixed();
   await loadToiExp();
   await loadSprint();
-  loadAnaHist();loadAnaDays();loadEtHist();loadAnaGoal();loadPw();
+  loadAnaHist();loadAnaDays();loadEtHist();loadAnaGoal();loadPw();setTimeout(function(){try{llFlush();}catch(e){}},8000);   // 못 보낸 로그인 기록 재전송
   try{var rfi=await dfetch('cumulative/frozen_ital.json?t='+Date.now());if(rfi.ok)APP.frozenItal=await rfi.json();}catch(e){APP.frozenItal=null;}
   await loadSejongPrev();
   await loadSejongMetrics();
@@ -921,7 +922,7 @@ async function doLogin(){
   if(!id||!pw){document.getElementById('lerr').textContent='이름과 사번을 입력하세요.';return;}
   await loadPwFresh();   // 로그인마다 최신 비밀번호 목록 (다른 기기에서 바꾸거나 초기화한 것 바로 반영)
   if(ADMIN_H[id]){var ak='a:'+id,okA=APP.pw.users[ak]?(await pwHash(APP.pw.users[ak].s+'|'+pw))===APP.pw.users[ak].h:(await pwHash('kadm|'+pw))===ADMIN_H[id];
-    if(okA){S.pwKey=ak;S.pwName=id;S.pwDef=!APP.pw.users[ak];showPage('ap');renderAdmin();pwAfterLogin();return;}}
+    if(okA){S.pwKey=ak;S.pwName=id;S.pwDef=!APP.pw.users[ak];logLogin({y:'admin',n:id});showPage('ap');renderAdmin();pwAfterLogin();return;}}
   if(isClosedDay()){document.getElementById('lerr').textContent=CLOSED_MSG;return;}   // 월마감일: 관리자 외 조회 차단
   var t=APP.teachers.find(function(r){return r.교사명===id&&r.교사번호===pw;});
   if(t){S.user=t;S.type='teacher';S.pos='구몬교사';S.inSisang=true;S.tab='my';goChooser(id);return;}
@@ -931,7 +932,7 @@ async function doLogin(){
   for(var i=0;i<roles.length;i++){
     var cs=(APP.org[roles[i]]||[]).filter(function(r){return r.관리자명===id;}),o=null;
     for(var j=0;j<cs.length;j++){if(await pwOrgOk(cs[j].사번,pw)){o=cs[j];break;}}
-    if(o){S.user=o;S.type='org';S.pos=roles[i];S.inSisang=true;S.tab='my';S.pwKey='o:'+o.사번;S.pwName=id;S.pwDef=!APP.pw.users[S.pwKey];goChooser(id);pwAfterLogin();return;}
+    if(o){logLogin({y:'org',p:roles[i],c:o.소속코드,n:id,s:String(o.사번)});S.user=o;S.type='org';S.pos=roles[i];S.inSisang=true;S.tab='my';S.pwKey='o:'+o.사번;S.pwName=id;S.pwDef=!APP.pw.users[S.pwKey];goChooser(id);pwAfterLogin();return;}
   }
   // 5인 이하 등 시상용(baked)에 없는 조직 관리자 → 인센티브용(q3cur)에서 찾음(시상 순위는 제외)
   var cur=APP.q3cur||{};
@@ -942,7 +943,7 @@ async function doLogin(){
     S.user={소속코드:ck,소속명:o2.소속명,관리자명:o2.관리자,사번:String(o2.사번),
       과목순증:o2.순증,디지털순증:o2.D순증,달성률:o2.달성률,교사수:o2.교사수,시상점수:0,지구당:0,지구수:0,
       전월말:o2.교사수,전월말순증:null,특별점수:0,태블릿점수:0,스구N재약정:0};
-    S.type='org';S.pos=o2.lv;S.inSisang=false;S.tab='my';S.pwKey='o:'+String(o2.사번);S.pwName=id;S.pwDef=!APP.pw.users[S.pwKey];goChooser(id);pwAfterLogin();return;
+    logLogin({y:'org',p:o2.lv,c:ck,n:id,s:String(o2.사번)});S.type='org';S.pos=o2.lv;S.inSisang=false;S.tab='my';S.pwKey='o:'+String(o2.사번);S.pwName=id;S.pwDef=!APP.pw.users[S.pwKey];goChooser(id);pwAfterLogin();return;
   }
   document.getElementById('lerr').innerHTML='이름 또는 비밀번호가 올바르지 않습니다.<br>로그인이 안 되면 관리자에게 문의하세요.<br>구몬영업기획팀 한정호 (02-397-5977)';
 }
@@ -978,6 +979,75 @@ async function pwSubmit(){var c=document.getElementById('pwCur').value.trim(),n=
   try{await saveFile('cumulative/pw.json',JSON.stringify(APP.pw),'pw change');S.pwDef=false;m.textContent='✓ 비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰세요.';setTimeout(function(){pwClose(0);},1600);}
   catch(e){m.style.color='#C92A2A';m.textContent='저장 실패: 잠시 후 다시 시도해 주세요';delete APP.pw.users[k];}}
 // 관리자: 비밀번호 초기화(사번/기본값으로 되돌리기)
+// ═══ 로그인 기록 (조직장·관리자 · 하루 1회) ═══
+// 저장: logs 브랜치(앱 배포와 무관) · logs/YYYY-MM/DD/<암호화된 사용자정보>.txt · 같은 날 같은 사람은 파일 하나 → 하루 1회
+// GitHub 저장 한도(시간당 약 500회)를 업로드와 같이 쓰므로 교사는 기록하지 않음
+var LL_BRANCH='logs';
+function llB64u(s){return s.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function llUnB64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return s;}
+function llNowKst(){var d=new Date(Date.now()+9*3600*1000);return d.toISOString().slice(0,16).replace('T',' ');}
+function logLogin(info){
+  try{
+    var day=kstDay(),fn=llB64u(xorEnc(JSON.stringify(info),PASS));
+    var st={};try{st=JSON.parse(localStorage.getItem('kumon_ll')||'{}');}catch(e){}
+    if(st.d===day&&(st.f||[]).indexOf(fn)>=0)return;   // 이 기기에서 오늘 이미 기록
+    var item={p:'logs/'+day.slice(0,7)+'/'+day.slice(8)+'/'+fn+'.txt',c:b64utf8(encContent(JSON.stringify({t:llNowKst()}))),d:day,f:fn};
+    var q=[];try{q=JSON.parse(localStorage.getItem('kumon_llq')||'[]');}catch(e){}
+    q.push(item);try{localStorage.setItem('kumon_llq',JSON.stringify(q.slice(-30)));}catch(e){}
+    setTimeout(llFlush,1500+Math.random()*4000);   // 로그인 화면 전환을 막지 않게 잠시 뒤 저장
+  }catch(e){}
+}
+async function llFlush(){
+  var q=[];try{q=JSON.parse(localStorage.getItem('kumon_llq')||'[]');}catch(e){}if(!q.length)return;
+  var back=+(localStorage.getItem('kumon_ll_back')||0);if(Date.now()<back)return;   // 한도 초과 뒤 30분은 쉬기
+  var hd={'Authorization':'Bearer '+GH.token,'Accept':'application/vnd.github+json'},left=[];
+  for(var i=0;i<q.length;i++){var it=q[i];
+    try{var put=function(){return fetch('https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/'+encodeURI(it.p),{method:'PUT',headers:hd,body:JSON.stringify({message:'login',content:it.c,branch:LL_BRANCH})});};
+      var r=await put();if(r.status===409){await new Promise(function(res){setTimeout(res,1000+Math.random()*3000);});r=await put();}   // 동시에 저장되면 한 번 더
+      if(r.ok||r.status===422){var st={};try{st=JSON.parse(localStorage.getItem('kumon_ll')||'{}');}catch(e){}if(st.d!==it.d)st={d:it.d,f:[]};if(st.f.indexOf(it.f)<0)st.f.push(it.f);localStorage.setItem('kumon_ll',JSON.stringify(st));continue;}   // 422 = 오늘 이미 있음
+      if(r.status===403||r.status===429){localStorage.setItem('kumon_ll_back',String(Date.now()+30*60*1000));left=left.concat(q.slice(i));break;}
+      left.push(it);
+    }catch(e){left.push(it);}
+  }
+  try{localStorage.setItem('kumon_llq',JSON.stringify(left));}catch(e){}
+}
+// ── 관리자: 로그인 기록 조회 ──
+var LL_CACHE={};
+async function llLoad(mk){
+  var hd={'Authorization':'Bearer '+GH.token,'Accept':'application/vnd.github+json'},base='https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/git/trees/';
+  var r=await fetch(base+encodeURIComponent(LL_BRANCH+':logs/'+mk)+'?t='+Date.now(),{headers:hd,cache:'no-store'});
+  if(r.status===404)return [];if(!r.ok)throw new Error('불러오기 실패 ('+r.status+')');
+  var days=((await r.json()).tree||[]).filter(function(x){return x.type==='tree';}),out=[];
+  for(var i=0;i<days.length;i++){var dr=await fetch(base+days[i].sha+'?t='+Date.now(),{headers:hd,cache:'no-store'});if(!dr.ok)continue;
+    ((await dr.json()).tree||[]).forEach(function(f){var nm=f.path.replace(/\.txt$/,'');try{var o=JSON.parse(xorDec(llUnB64u(nm),PASS));o.day=mk+'-'+days[i].path;out.push(o);}catch(e){}});}
+  return out;
+}
+function llAgg(recs){var P={};recs.forEach(function(o){var k=(o.y==='admin'?'a:':'o:')+(o.s||o.n);var x=P[k]||(P[k]={y:o.y,p:o.p,c:o.c,n:o.n,s:o.s,days:{}});x.days[o.day]=1;if(o.c)x.c=o.c;if(o.p)x.p=o.p;});
+  return Object.keys(P).map(function(k){var x=P[k],ds=Object.keys(x.days).sort();x.cnt=ds.length;x.last=ds[ds.length-1];x.nm=x.y==='admin'?'관리자':(((APP.q3cur||{})[x.c]||{}).소속명||x.c||'');x.ch=x.c?chongNameOf(x.c):'-';return x;})
+    .sort(function(a,b){return (b.cnt-a.cnt)||(a.last<b.last?1:-1);});}
+function loginLogHtml(){
+  var mk=S.llMk||curMonthKey(),pm=anaPrevMk(curMonthKey()),C=LL_CACHE[mk];
+  var h='<div class="mt" style="margin-top:22px">📒 로그인 기록</div><div class="ib gr">조직장(지구장·지국장·사업국장·총국장)과 관리자의 로그인을 <b>하루 1회</b>로 세요. 26년 12월 15일부터 기록돼요.</div>'
+    +'<div style="display:flex;gap:6px;margin:8px 0 12px">'+[curMonthKey(),pm].map(function(m){return '<button class="rtb'+(m===mk?' on':'')+'" onclick="S.llMk=\''+m+'\';renderAdmin()">'+(+m.slice(5))+'월</button>';}).join('')
+    +'<button class="rtb" onclick="llOpen(\''+mk+'\',true)">'+(C&&C.recs?'새로고침':'불러오기')+'</button>'+(C&&C.recs?'<button class="rtb" onclick="llExcel(\''+mk+'\')">엑셀</button>':'')+'</div>';
+  if(!C)return h+'<div class="ib am">「불러오기」를 누르면 '+(+mk.slice(5))+'월 기록을 가져와요.</div>';
+  if(C.loading)return h+'<div class="ib am">불러오는 중…</div>';
+  if(C.err)return h+'<div class="ib am">'+C.err+'</div>';
+  var A=llAgg(C.recs),roles=['지구','지국','사업국','총국'],tot={};roles.forEach(function(l){tot[l]=(APP.org[l]||[]).length;});
+  var byR=roles.map(function(l){var n=A.filter(function(x){return x.y==='org'&&x.p===l;}).length;return '<div class="ig4"><div class="ig4l">'+l+'장</div><div class="ig4v" style="font-size:17px">'+fmt(n)+'<span style="font-size:11px;color:var(--t3)"> / '+fmt(tot[l])+'명</span></div></div>';}).join('');
+  var days={};C.recs.forEach(function(o){days[o.day]=(days[o.day]||0)+1;});
+  var dl=Object.keys(days).sort().map(function(d){return '<span style="display:inline-block;margin:2px 8px 2px 0">'+(+d.slice(8))+'일 <b>'+days[d]+'</b>명</span>';}).join('');
+  var rows=A.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+(x.y==='admin'?'관리자':x.p+'장')+'</td><td>'+x.ch.replace('총국','')+'</td><td>'+(x.y==='admin'?'-':x.nm)+'</td><td><b>'+(x.n||'')+'</b></td><td style="text-align:right"><b>'+x.cnt+'</b>일</td><td>'+(+x.last.slice(5,7))+'/'+(+x.last.slice(8))+'</td></tr>';}).join('');
+  return h+'<div class="incgrid4">'+byR+'</div>'
+    +'<div class="ib bl" style="margin-top:8px">접속 인원 <b>'+fmt(A.length)+'명</b> (관리자 '+A.filter(function(x){return x.y==='admin';}).length+'명 포함) · 총 접속 '+fmt(C.recs.length)+'회<br><span style="font-size:12px">'+(dl||'')+'</span></div>'
+    +(A.length?'<div style="overflow-x:auto"><table class="lltb" style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px"><thead><tr style="background:var(--card2)"><th>#</th><th>구분</th><th>총국</th><th>소속</th><th>이름</th><th>접속일수</th><th>마지막</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="ib am">아직 기록이 없어요.</div>');
+}
+async function llOpen(mk,force){if(LL_CACHE[mk]&&LL_CACHE[mk].loading)return;LL_CACHE[mk]={loading:true};renderAdmin();
+  try{LL_CACHE[mk]={recs:await llLoad(mk)};}catch(e){LL_CACHE[mk]={err:String(e.message||e)};}renderAdmin();}
+function llExcel(mk){var C=LL_CACHE[mk];if(!C||!C.recs||!window.XLSX)return;var A=llAgg(C.recs),ds=Object.keys(C.recs.reduce(function(a,o){a[o.day]=1;return a;},{})).sort();
+  var head=['구분','총국','소속','이름','사번','접속일수','마지막 접속'].concat(ds.map(function(d){return (+d.slice(5,7))+'/'+(+d.slice(8));}));
+  var data=[head].concat(A.map(function(x){return [x.y==='admin'?'관리자':x.p+'장',x.ch,x.y==='admin'?'-':x.nm,x.n||'',x.s||'',x.cnt,x.last].concat(ds.map(function(d){return x.days[d]?1:'';}));}));
+  var ws=XLSX.utils.aoa_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'로그인 기록');XLSX.writeFile(wb,'로그인기록_'+mk+'.xlsx');}
 function pwAdminHtml(){var q=(S.pwQ||'').trim(),h='<div class="mt" style="margin-top:22px">🔑 비밀번호 초기화</div><div class="ib gr">비밀번호를 잊은 조직장·관리자를 찾아 초기화하면 다시 <b>사번</b>(관리자는 기본 비밀번호)으로 로그인할 수 있어요</div>'
     +'<div class="sb2"><input class="si" id="pwQ" placeholder="이름 입력..." value="'+q+'" onkeydown="if(event.key===\'Enter\'){S.pwQ=this.value;renderAdmin();}"><button class="sbtn" onclick="S.pwQ=document.getElementById(\'pwQ\').value;renderAdmin()">찾기</button></div>';
   var U=(APP.pw||{}).users||{},chg=Object.keys(U).length;h+='<div style="font-size:12px;color:var(--t3);margin:4px 0 8px">지금까지 비밀번호를 바꾼 사람 '+fmt(chg)+'명</div>';
@@ -7650,7 +7720,7 @@ function adminRank(){
 }
 
 function search(){
-  return searchMain()+pwAdminHtml();}
+  return searchMain()+pwAdminHtml()+loginLogHtml();}
 function searchMain(){
   var h='<div class="mt">지구장 조회</div><div class="sb2"><input class="si" id="sInp" placeholder="지구장 이름 또는 지구명..." onkeydown="if(event.key===\'Enter\')doSearch()"><button class="sbtn" onclick="doSearch()">조회</button></div>';
   if(S.search===null)return h;
