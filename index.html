@@ -7175,7 +7175,7 @@ function parseIncentive(teacherData,memberData,mastaData,prevMap){
     var wbM=XLSX.read(mastaData,{type:'array'});
     var rowsM=XLSX.utils.sheet_to_json(wbM.Sheets[wbM.SheetNames[0]],{header:1,defval:''});
     var r0=rowsM[0]||[],r1=rowsM[1]||[],cMs=-1,grp=-1;
-    for(var i=0;i<r0.length;i++){if(String(r0[i]).trim()==='마스타과목'){grp=i;break;}}
+    for(var i=0;i<r0.length;i++){var g0=String(r0[i]==null?'':r0[i]).trim();if(g0==='마스타과목'||g0==='온공과목'||g0==='온공'){grp=i;break;}}   // 파일 묶음 이름: 예전 '마스타과목' → 지금 '온공과목'
     if(grp>=0){for(var i=grp;i<r1.length;i++){if(String(r1[i]).trim()==='순증'){cMs=i;break;}}}
     if(cMs<0)cMs=29;
     var cMe=-1;if(grp>=0){for(var i=grp;i<cMs;i++){if(String(r1[i]).trim()==='누적입회'){cMe=i;break;}}}   // 온공(마스타과목) 누적입회 → 12월 교사 온공입회 인센티브
