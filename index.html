@@ -2190,7 +2190,7 @@ function jikToiCardQ4(){
   var remain='';
   if(r.row<0)remain+='<div class="icnext">⬆️ 4.5% 급간(교사수 × 0.5만원)까지 <b>퇴회 '+fmt1(toiCutQ(r.qt,4.5))+'건</b> 줄이면 돼요 <span style="font-size:11px;opacity:.8">(현재 '+fmtD2(r.toi)+'%)</span></div>';
   else if(r.row>0){var ng=JIKTOI4[r.row-1];remain+='<div class="icnext">⬆️ '+ng.max+'% 급간(교사수 × '+fmtD(ng.p)+'만원)까지 <b>퇴회 '+fmt1(toiCutQ(r.qt,ng.max))+'건</b> 더 줄이면 돼요</div>';}
-  if(!r.elig)remain='<div class="icremain">🎯 시상 조건(누적 달성률 80%)까지 잔여입회 <b>'+fmt1(needSunFor(80,r.f.목표,r.f.순증))+'</b> 남음</div>'+remain;
+  if(!r.elig)remain='<div class="icremain">🎯 시상 조건(누적 달성률 80%)까지 입회 <b>'+fmt1(needSunFor(80,r.f.목표,r.f.순증))+'</b>건 필요</div>'+remain;
   var tb=JIKTOI4.map(function(g,i){var on=(i===r.row);return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">누적 퇴회율 '+g.max+'% 이하</div><div class="jtr">교사수 × <b>'+fmtD(g.p)+'만원</b>'+(on?' <span class="jtnow">현재</span>':'')+'</div></div>';}).join('');
   var mrows=QRANGE.Q4.map(function(mk){var v=r.qt.monthly[mk];if(v&&v.excl)return '';if(!v)return '<div class="histrow"><span>'+mLbl(mk)+'</span><b style="color:var(--t3)">예상퇴회 등록 전</b></div>';return '<div class="histrow"'+(v.excl?' style="opacity:.55"':'')+'><span>'+mLbl(mk)+((APP.toiExp||{})[mk]?' (예상퇴회'+(v.excl?' · 누적 미포함':'')+')':(mk===liveKey()?' (전일)':' (마감)'))+'</span><b>퇴회 '+fmt1(v.toi)+' / 과목 '+fmt(v.gwa)+' · '+fmtD2(v.rate)+'%</b></div>';}).join('')+'<div class="histrow" style="font-weight:800"><span>'+toiCumLbl()+'</span><b>퇴회 '+fmt1(r.qt.toi)+' / 과목 '+fmt(r.qt.gwa)+' · '+fmtD2(r.qt.rate)+'%</b></div>';
   return '<div class="incsec"><div class="incsech"><span>📉 [4분기] 지국 퇴회율</span>'+prtBtn("prtIncList('jiktoi4')")+'</div>'
@@ -2240,7 +2240,7 @@ function rankCutRemain(arr,me,unitTxt,needFn){
   if(!me||me.rank<=3)return '';
   var cut=me.rank<=10?3:me.rank<=20?10:me.rank<=30?20:30, tgt=arr[cut-1];if(!tgt)return '';
   var need=needFn(tgt,me);
-  return '<div class="icnext">⬆️ '+cut+'위('+rankTierLbl(cut)+' · '+fmt(rankPay(cut))+'원)까지 <b>'+unitTxt+' '+fmt1(need)+'</b> 필요 <span style="font-size:11px;opacity:.8">(현재 '+me.rank+'위)</span></div>';
+  return '<div class="icnext">⬆️ '+cut+'위('+rankTierLbl(cut)+' · '+fmt(rankPay(cut))+'원)까지 <b>'+unitTxt+' '+fmt1(need)+(unitTxt==='입회'?'건':'')+'</b> 필요 <span style="font-size:11px;opacity:.8">(현재 '+me.rank+'위)</span></div>';
 }
 function eopAchMin(){return (isNovView()||isDecView())?100:50;}   // 사업국 달성률 시상 조건: 10월 50% · 11월 100%
 function eopAchCard10(){
@@ -2251,8 +2251,8 @@ function eopAchCard10(){
     +critBlock('합산과목 달성률 <b>'+eopAchMin()+'% 이상</b> · 달성률 순위별 시상금')
     +'<div class="ictiers">1~3위 → <b>50만원</b> · 4~10위 → <b>30만원</b> · 11~20위 → <b>20만원</b> · 21~30위 → <b>10만원</b></div>';
   if(!me)return hd+'<div class="ib am" style="margin-bottom:0">이번 사업국 달성률 명단에 없어요.</div></div>';
-  var remain=me.elig?rankCutRemain(arr,me,'순증',function(t,m){return needSunFor(t.달성률,m.목표,m.순증);})
-    :'<div class="icremain">🎯 시상 조건(달성률 '+eopAchMin()+'%)까지 순증 <b>'+fmt1(needSunFor(eopAchMin(),me.목표,me.순증))+'</b> 남음</div>';
+  var remain=me.elig?rankCutRemain(arr,me,'입회',function(t,m){return needSunFor(t.달성률,m.목표,m.순증);})
+    :'<div class="icremain">🎯 시상 조건(달성률 '+eopAchMin()+'%)까지 입회 <b>'+fmt1(needSunFor(eopAchMin(),me.목표,me.순증))+'</b>건 필요</div>';
   return hd
     +'<div class="incgrid4">'+g4('달성률',fmt1(me.달성률)+'%',me.elig?'var(--green)':'var(--red)')+g4('순증 / 목표',fmt1(me.순증)+' / '+fmt(me.목표))+g4('순위',me.rank+'위')
     +g4('예상 시상금',me.exp?fmt(me.exp)+'원':'-',me.pay?'var(--green)':'var(--t2)')+'</div>'
@@ -2325,7 +2325,7 @@ function eopStayCard(){
   var remain='';
   var W2=arr.filter(function(x){return x.win;}),t2=W2[W2.length-1];
   if(!me.elig)remain='<div class="icremain">🎯 최소기준(누적 순증 1)까지 순증 <b>'+fmt1(1-me.순증)+'</b> 남음</div>';
-  else if(!me.win&&t2&&!STAY_FINAL_ON){var t=t2;remain='<div class="icnext">⬆️ 2위 안에 들려면 순증 <b>'+fmt1(needSunFor(t.달성률,me.목표,me.순증))+'</b> 더 필요해요 <span style="font-size:11px;opacity:.8">(2위 '+fmt1(t.달성률)+'%)</span></div>';}
+  else if(!me.win&&t2&&!STAY_FINAL_ON){var t=t2;remain='<div class="icnext">⬆️ 2위 안에 들려면 입회 <b>'+fmt1(needSunFor(t.달성률,me.목표,me.순증))+'</b>건 필요 <span style="font-size:11px;opacity:.8">(2위 '+fmt1(t.달성률)+'%)</span></div>';}
   return hd
     +'<div class="incgrid4">'+g4('누적 달성률',fmt1(me.달성률)+'%',me.elig?'var(--green)':'var(--red)')+g4('누적 순증 / 목표',fmt1(me.순증)+' / '+fmt(me.목표))+g4(STAY_FINAL_ON?'최종 순위':'현재 순위',me.rank+'위')+g4('시상 T/O',STAY_FINAL_ON?'확정 3개':'상위 2개')+'</div>'
     +'<div class="incres '+(me.win?'win':'lose')+'">'+(me.fin?'🎉 '+me.fin.txt+' ('+me.rank+'위)':me.win?'🎉 스테이우애 선정권! (현재 '+me.rank+'위)':(STAY_FINAL_ON?'최종 '+me.rank+'위 · 미선정':me.elig?'최소기준 충족 · 현재 '+me.rank+'위 (상위 2위 밖)':'누적 순증 1 이상 시 시상 대상이에요'))+'</div>'
@@ -2370,7 +2370,7 @@ function eopToiCardQ4(){
   var remain='';
   if(r.row<0)remain+='<div class="icnext">⬆️ 4.5% 급간(30만원)까지 <b>퇴회 '+fmt1(toiCutQ(r.qt,4.5))+'건</b> 줄이면 돼요 <span style="font-size:11px;opacity:.8">(현재 '+fmtD2(r.toi)+'%)</span></div>';
   else if(r.row>0){var ng=EOPTOI4[r.row-1];remain+='<div class="icnext">⬆️ '+ng.max+'% 급간('+fmt(ng.amt/10000)+'만원)까지 <b>퇴회 '+fmt1(toiCutQ(r.qt,ng.max))+'건</b> 더 줄이면 돼요</div>';}
-  if(!r.elig)remain='<div class="icremain">🎯 시상 조건(누적 달성률 80%)까지 잔여입회 <b>'+fmt1(needSunFor(80,r.f.목표,r.f.순증))+'</b> 남음</div>'+remain;
+  if(!r.elig)remain='<div class="icremain">🎯 시상 조건(누적 달성률 80%)까지 입회 <b>'+fmt1(needSunFor(80,r.f.목표,r.f.순증))+'</b>건 필요</div>'+remain;
   var tb=EOPTOI4.map(function(g,i){var on=(i===r.row);return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">누적 퇴회율 '+g.max+'% 이하</div><div class="jtr"><b>'+fmt(g.amt/10000)+'만원</b>'+(on?' <span class="jtnow">현재</span>':'')+'</div></div>';}).join('');
   var mrows=QRANGE.Q4.map(function(mk){var v=r.qt.monthly[mk];if(v&&v.excl)return '';if(!v)return '<div class="histrow"><span>'+mLbl(mk)+'</span><b style="color:var(--t3)">예상퇴회 등록 전</b></div>';return '<div class="histrow"'+(v.excl?' style="opacity:.55"':'')+'><span>'+mLbl(mk)+((APP.toiExp||{})[mk]?' (예상퇴회'+(v.excl?' · 누적 미포함':'')+')':(mk===liveKey()?' (전일)':' (마감)'))+'</span><b>퇴회 '+fmt1(v.toi)+' / 과목 '+fmt(v.gwa)+' · '+fmtD2(v.rate)+'%</b></div>';}).join('')+'<div class="histrow" style="font-weight:800"><span>'+toiCumLbl()+'</span><b>퇴회 '+fmt1(r.qt.toi)+' / 과목 '+fmt(r.qt.gwa)+' · '+fmtD2(r.qt.rate)+'%</b></div>';
   return '<div class="incsec"><div class="incsech"><span>📉 [4분기] 사업국 퇴회율</span>'+prtBtn("prtIncList('eoptoi4')")+'</div>'
@@ -2416,7 +2416,7 @@ function chongOpsCard10(){
   var row=-1;for(var i=0;i<3;i++){if(ach>=th[i]){row=i;break;}}
   var tb=th.map(function(t,i){var on=(i===row);return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">10월 달성률 '+t+'% 이상</div><div class="jtr"><b>'+fmt(amts[i])+'만원</b>'+(on?' <span class="jtnow">현재</span>':'')+'</div></div>';}).join('');
   var remain='';
-  if(row!==0){var ti=(row<0)?2:row-1;remain='<div class="'+(row<0?'icremain':'icnext')+'">'+(row<0?'🎯':'⬆️')+' 달성률 '+th[ti]+'%('+fmt(amts[ti])+'만원)까지 순증 <b>'+fmt1(needSunFor(th[ti],Number(o.목표)||0,Number(o.순증)||0))+'</b> 필요</div>';}
+  if(row!==0){var ti=(row<0)?2:row-1;remain='<div class="'+(row<0?'icremain':'icnext')+'">'+(row<0?'🎯':'⬆️')+' 달성률 '+th[ti]+'%('+fmt(amts[ti])+'만원)까지 입회 <b>'+fmt1(needSunFor(th[ti],Number(o.목표)||0,Number(o.순증)||0))+'</b>건 필요</div>';}
   var grp=(ch==='T')?'경상':(ch==='K'?'경서':'동부·북부·충청·호남');
   var toiAmt={'동부·북부·충청·호남':[80,60,40,30],'경상':[90,70,50,40],'경서':[100,80,60,50]}[grp];
   return '<div class="incsec"><div class="incsech">🏛️ ['+curMonth()+'월] 총국 지속 운영</div>'
@@ -2652,7 +2652,7 @@ function chongLeadCard11(){
   var code=(S.user&&S.user.소속코드)||'',ch=code.charAt(0),o=(APP.q3cur||{})[code]||{},ach=Number(o.달성률)||0,amts=CHONG_ADD11[ch]||[0,0,0],th=[150,100,50];
   var row=-1;for(var i=0;i<3;i++){if(ach>=th[i]){row=i;break;}}
   var tb=th.map(function(t,i){var on=(i===row);return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">11월 달성률 '+t+'% 이상</div><div class="jtr"><b>'+fmt(amts[i])+'만원</b>'+(on?' <span class="jtnow">현재</span>':'')+'</div></div>';}).join('');
-  var remain='';if(row!==0){var ti=(row<0)?2:row-1;remain='<div class="'+(row<0?'icremain':'icnext')+'">'+(row<0?'🎯':'⬆️')+' 달성률 '+th[ti]+'%('+fmt(amts[ti])+'만원)까지 순증 <b>'+fmt1(needSunFor(th[ti],Number(o.목표)||0,Number(o.순증)||0))+'</b> 필요</div>';}
+  var remain='';if(row!==0){var ti=(row<0)?2:row-1;remain='<div class="'+(row<0?'icremain':'icnext')+'">'+(row<0?'🎯':'⬆️')+' 달성률 '+th[ti]+'%('+fmt(amts[ti])+'만원)까지 입회 <b>'+fmt1(needSunFor(th[ti],Number(o.목표)||0,Number(o.순증)||0))+'</b>건 필요</div>';}
   var P=chongToiPay11(ch),sg=chongSgnRank11(),tr=chongToiRank11(),L=chongLeadRows11(),me=L.filter(function(x){return x.ch===ch;})[0]||{};
   var msg=sg.filter(function(x){return x.ch===ch;})[0],mtr=tr.filter(function(x){return x.ch===ch;})[0];
   function list(arr,cols,ttl){var rows=arr.map(function(x){var m=(x.ch===ch);return '<div class="r20'+(m?' me':'')+(x.pay>0?' win':'')+'"><div class="r20-n">'+x.rank+'</div><div class="r20-nm">'+chongNameOf(x.code).replace('총국','')+' '+x.mg+(m?' <span class="r20-me">나</span>':'')+'</div>'+cols.map(function(c){return '<div class="r20-col"><div class="r20-cv">'+c.f(x)+'</div></div>';}).join('')+'</div>';}).join('');
@@ -2860,7 +2860,7 @@ function chongLeadCard12(){
   var code=(S.user&&S.user.소속코드)||'',ch=code.charAt(0),o=(APP.q3cur||{})[code]||{},ach=Number(o.달성률)||0,amts=chongAdd12(ch)||[0,0,0],th=[150,100,50];
   var row=-1;for(var i=0;i<3;i++){if(ach>=th[i]){row=i;break;}}
   var tb=th.map(function(t,i){var on=(i===row);return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">12월 달성률 '+t+'% 이상</div><div class="jtr"><b>'+fmt(amts[i])+'만원</b>'+(on?' <span class="jtnow">현재</span>':'')+'</div></div>';}).join('');
-  var remain='';if(row!==0){var ti=(row<0)?2:row-1;remain='<div class="'+(row<0?'icremain':'icnext')+'">'+(row<0?'🎯':'⬆️')+' 달성률 '+th[ti]+'%('+fmt(amts[ti])+'만원)까지 순증 <b>'+fmt1(needSunFor(th[ti],Number(o.목표)||0,Number(o.순증)||0))+'</b> 필요</div>';}
+  var remain='';if(row!==0){var ti=(row<0)?2:row-1;remain='<div class="'+(row<0?'icremain':'icnext')+'">'+(row<0?'🎯':'⬆️')+' 달성률 '+th[ti]+'%('+fmt(amts[ti])+'만원)까지 입회 <b>'+fmt1(needSunFor(th[ti],Number(o.목표)||0,Number(o.순증)||0))+'</b>건 필요</div>';}
   var P=chongToiPay11(ch),sg=chongOngRank12(),tr=chongToiRank12(),L=chongLeadRows12(),me=L.filter(function(x){return x.ch===ch;})[0]||{};
   var msg=sg.filter(function(x){return x.ch===ch;})[0],mtr=tr.filter(function(x){return x.ch===ch;})[0];
   function list(arr,cols,ttl){var rows=arr.map(function(x){var m=(x.ch===ch);return '<div class="r20'+(m?' me':'')+(x.pay>0?' win':'')+'"><div class="r20-n">'+x.rank+'</div><div class="r20-nm">'+chongNameOf(x.code).replace('총국','')+' '+x.mg+(m?' <span class="r20-me">나</span>':'')+'</div>'+cols.map(function(c){return '<div class="r20-col"><div class="r20-cv">'+c.f(x)+'</div></div>';}).join('')+'</div>';}).join('');
@@ -5227,8 +5227,8 @@ function prtCoffee(){
     sub:'하반기(7~12월) 누적 달성률 50%↑ 1위 총국 · 27년 1월 전략회의 커피차 · 자격 충족 '+fmt(elig)+'개',
     cols:[{h:'총국',k:'nm'},{h:'총국장',k:'mgr'}].concat(perCols('H2',{mok:'a',sun:'b',ach:'d'})).concat([{h:'선정까지',k:'rem'}]),
     rows:arr.map(function(x,i){var ok=x.ach>=50, rem='-';
-      if(!ok)rem='달성50%까지 순증 '+fmt1(needSunFor(50,x.mok,x.sun));
-      else if(i>0)rem='1위까지 순증 '+fmt1(needSunFor(arr[0].ach,x.mok,x.sun));
+      if(!ok)rem='달성50%까지 입회 '+fmt1(needSunFor(50,x.mok,x.sun))+'건';
+      else if(i>0)rem='1위까지 입회 '+fmt1(needSunFor(arr[0].ach,x.mok,x.sun))+'건';
       return perFill({_rank:i+1,_me:(x.code===me),_code:x.code,_win:(i===0&&ok),_tier:(ok?0:-1),_dark:(i===0&&ok),_fail:(ok?[]:['d']),nm:x.nm,mgr:x.mgr,
       a:fmt(Math.round(x.mok)),b:fmt1(x.sun),cc:fmt(x.D),d:fmt1(x.ach),rem:rem},perSplit(x.code,'H2'));}),
     cut:1,cutLine:true,cutLabel:'1위 총국 (누적 달성률 50%↑)',n:arr.length   // 시상 기준선
@@ -6718,7 +6718,7 @@ function prtIncList(key){
     Q4M.forEach(function(mk,j){var lb=mLbl(mk);var _nx=toiHorizon();if(mk>_nx)return;tcols.push({g:lb,h:'퇴회',k:'t'+j,num:1});tcols.push({g:lb,h:'퇴회율(%)',k:'r'+j,num:1});});
     var cols=[{h:lv,k:'nm'},{h:lv+'장',k:'mg'}].concat(tcols).concat([{g:toiCumLbl(),h:'퇴회',k:'tq',num:1},{g:toiCumLbl(),h:'퇴회율(%)',k:'a',num:1,hi:1}]).concat(perCols('Q4',{mok:'mk',sun:'sn',ach:'b'}).filter(function(c){return /달성률/.test(c.h);}));
     if(lv==='지국')cols.push({h:'교사수',k:'t',num:1});
-    cols=cols.concat([{h:'시상금',k:'p',num:1,hi:1},{h:'다음 급간',k:'nt'},{h:'퇴회 잔여(건)',k:'nd',num:1},{h:'달성률 잔여(순증)',k:'an',num:1}]);
+    cols=cols.concat([{h:'시상금',k:'p',num:1,hi:1},{h:'다음 급간',k:'nt'},{h:'퇴회 잔여(건)',k:'nd',num:1},{h:'달성률 잔여(입회)',k:'an',num:1}]);
     prtOpen({title:'[4분기] '+lv+' 퇴회율 인센티브',
       sub:(lv==='지국'?'누적 퇴회율 3.7~4.5% 급간 × 교사수':'누적 퇴회율 3.9%↓100만·4.1%↓70만·4.3%↓50만·4.5%↓30만')+' (누적 달성률 80%↑) · 대상 '+fmt(win)+'개 / 전체 '+fmt(arr.length)+'개',
       cols:cols,
@@ -6846,7 +6846,7 @@ function prtIncList(key){
       rows:arr.map(function(x){var rem='-';
         if(!x.elig)rem='순증 1까지 '+fmt1(1-x.순증);
         else if(x.fin)rem=x.fin.txt;
-        else if(!x.win&&!STAY_FINAL_ON){var W2=arr.filter(function(y){return y.win;}),t=W2[W2.length-1];if(t)rem='2위까지 순증 '+fmt1(needSunFor(t.달성률,x.목표,x.순증));}
+        else if(!x.win&&!STAY_FINAL_ON){var W2=arr.filter(function(y){return y.win;}),t=W2[W2.length-1];if(t)rem='2위까지 입회 '+fmt1(needSunFor(t.달성률,x.목표,x.순증))+'건';}
         return perFill({_rank:x.rank,_code:x.소속코드,_win:x.win,_tier:(x.win?0:-1),_dark:x.win,_fail:(x.elig?[]:['s']),nm:x.소속명,mg:x.관리자||'',m:fmt(x.목표),s:fmt1(x.순증),a:fmt1(x.달성률),g:x.fin?x.fin.t:x.win?'선정':(x.elig?'순위밖':'미달'),rem:rem},perSplit(x.소속코드,'O2'));}),
       cutLabel:STAY_FINAL_ON?'확정 (서경남 대체시상 → 3위 부천까지)':'상위 2개 (누적 순증 1↑)',n:arr.length});
     return;
@@ -6859,8 +6859,8 @@ function prtIncList(key){
       cols:[{h:'사업국',k:'nm'},{h:'사업국장',k:'mg'},{h:isS?'4분기 목표':'목표',k:'m',num:1}].concat(isS?QRANGE.Q4.filter(function(mk){return mk<=liveKey();}).map(function(mk,j){return {g:'스구N 순증',h:mLbl(mk)+(mk===liveKey()?'(전일)':''),k:'sm'+j,num:1};}).concat([{g:'스구N 순증',h:'누적',k:'s',num:1,top:1}]):[{h:unit,k:'s',num:1}]).concat([{h:'달성률(%)',k:'a',num:1,hi:1},{h:'예상 시상금',k:'ex',num:1,hi:1},{h:'지급',k:'g'},{h:'선정까지',k:'rem'}]),
       rows:arr.map(function(x){
         var rem='-';
-        if(!x.elig)rem='달성'+(isS?50:eopAchMin())+'%까지 '+unit+' '+fmt1(isS?Math.max(0,Math.ceil(x.목표*0.5)-x.순증):needSunFor(eopAchMin(),x.목표,x.순증));
-        else if(x.rank>3){var cut=x.rank<=10?3:x.rank<=20?10:x.rank<=30?20:30,t=arr[cut-1];if(t)rem=cut+'위까지 '+unit+' '+fmt1(isS?Math.max(0,Math.ceil(t.달성률*x.목표/100)-x.순증):needSunFor(t.달성률,x.목표,x.순증));}
+        if(!x.elig)rem='달성'+(isS?50:eopAchMin())+'%까지 '+(isS?unit+' '+fmt1(Math.max(0,Math.ceil(x.목표*0.5)-x.순증)):'입회 '+fmt1(needSunFor(eopAchMin(),x.목표,x.순증))+'건');
+        else if(x.rank>3){var cut=x.rank<=10?3:x.rank<=20?10:x.rank<=30?20:30,t=arr[cut-1];if(t)rem=cut+'위까지 '+(isS?unit+' '+fmt1(Math.max(0,Math.ceil(t.달성률*x.목표/100)-x.순증)):'입회 '+fmt1(needSunFor(t.달성률,x.목표,x.순증))+'건');}
         var row={_rank:x.rank,_code:x.소속코드,_win:x.pay>0,_fail:(x.elig?[]:['a']),nm:x.소속명,mg:x.관리자||'',m:fmt(x.목표),s:fmt1(x.순증),a:fmt1(x.달성률),
           ex:x.exp?fmt(x.exp):'-',g:(x.pay?(isS?'지급예정':'지급'):(x.exp?'조건미달':'-')),rem:rem};   // 스구N은 4분기(~12월) 진행 중이라 확정 전
         if(isS)QRANGE.Q4.filter(function(mk){return mk<=liveKey();}).forEach(function(mk,j){row['sm'+j]=fmt1((x.bm||{})[mk]||0);});return row;}),
@@ -6939,7 +6939,7 @@ function prtIncList(key){
     var win=arr.filter(function(x){return x.pay>0;}).length;
     prtOpen({title:'[9월] 지국 달성률 인센티브 (T/O)',
       sub:'전사 Legend 10 + 총국별 Best/Great/Good 90 · 달성률100↑&D순증1↑ · 시상 '+fmt(win)+'개',
-      cols:[{h:'지국',k:'nm'},{h:'지국장',k:'mg'},{h:'총국',k:'ch'},{h:'달성률(%)',k:'a',num:1,hi:1},{h:'D순증',k:'d',num:1,crit:1},{h:'교사수',k:'t',num:1},{h:'등급',k:'g'},{h:'시상금',k:'p',num:1,hi:1},{h:'달성100% 잔여(순증)',k:'r1',num:1},{h:'D순증 1 잔여',k:'r2',num:1}],
+      cols:[{h:'지국',k:'nm'},{h:'지국장',k:'mg'},{h:'총국',k:'ch'},{h:'달성률(%)',k:'a',num:1,hi:1},{h:'D순증',k:'d',num:1,crit:1},{h:'교사수',k:'t',num:1},{h:'등급',k:'g'},{h:'시상금',k:'p',num:1,hi:1},{h:'달성100% 잔여(입회)',k:'r1',num:1},{h:'D순증 1 잔여',k:'r2',num:1}],
       rows:arr.map(function(x,i){var gi=['Legend','Best','Great','Good'].indexOf(x.grade||'');var fail=[];if(x.ach<100)fail.push('a');if(x.D<1)fail.push('d');
         return {_rank:i+1,_code:x.code,_win:(x.pay>0),_tier:gi,_fail:fail,nm:x.nm,mg:x.mg,ch:shortName(x.chong||'').replace('총국',''),a:fmt1(x.ach),d:fmt(x.D),t:fmt(x.tno),g:x.grade||'-',p:x.pay?fmt(x.pay):'-',
           r1:(x.ach<100&&x.mok>0)?fmt1(needSunFor(100,x.mok,x.sun)):'-',r2:(x.D<1)?fmt(1-x.D):'-'};}),
@@ -7024,7 +7024,7 @@ function prtIncList(key){
       var w2=arr.filter(function(x){return x.pay2>0;}).length;
       prtOpen({title:'[3분기] 지국 퇴회율 인센티브',
         sub:'3분기 누적 퇴회율 급간 × 교사수 (달성률 50%↑) · 대상 '+fmt(w2)+'개 / 전체 '+fmt(arr.length)+'개',
-        cols:[{h:'지국',k:'nm'},{h:'지국장',k:'mg'},{h:'누적퇴회율(%)',k:'a',num:1,hi:1},{h:'누적달성률(%)',k:'b',num:1,crit:1},{h:'교사수',k:'cc',num:1},{h:'단가(만원)',k:'d',num:1},{h:'시상금',k:'e',num:1,hi:1},{h:'다음 급간',k:'nt'},{h:'퇴회 잔여(건)',k:'nd',num:1},{h:'달성률 잔여(순증)',k:'an',num:1}],
+        cols:[{h:'지국',k:'nm'},{h:'지국장',k:'mg'},{h:'누적퇴회율(%)',k:'a',num:1,hi:1},{h:'누적달성률(%)',k:'b',num:1,crit:1},{h:'교사수',k:'cc',num:1},{h:'단가(만원)',k:'d',num:1},{h:'시상금',k:'e',num:1,hi:1},{h:'다음 급간',k:'nt'},{h:'퇴회 잔여(건)',k:'nd',num:1},{h:'달성률 잔여(입회)',k:'an',num:1}],
         rows:arr.map(function(x,i){var fail=[];if(x.toi>4.6)fail.push('a');if(x.achQ<50)fail.push('b');
           return {_rank:i+1,_code:x.code,_win:(x.pay2>0),_fail:fail,nm:x.nm,mg:x.mg,a:fmtD2(x.toi),b:fmt1(x.achQ),cc:fmt(x.payTea),d:x.u2?fmtD(x.u2):'-',e:x.pay2?fmt(x.pay2):'-',
           nt:(x.toiNext!=null?x.toiNext+'%↓':'최고급간'),nd:(x.toiNeed!=null?fmt1(x.toiNeed):'-'),an:(x.achQneed>0?fmt1(x.achQneed):'-')};}),
@@ -7077,7 +7077,7 @@ function prtIncList(key){
         if(x.pay){cnt++;tot+=x.pay;}});
       prtOpen({title:'['+curMonth()+'월] 사업국 달성률 인센티브',
         sub:'달성률 순위별 (순증 1↑) · 1~3위 50만·4~10위 30만·11~20위 20만·21~30위 10만 · 대상 '+fmt(cnt)+'개',
-        cols:[{h:'사업국',k:'nm'},{h:'사업국장',k:'mg'},{h:'순증',k:'b',num:1,crit:1},{h:'달성률(%)',k:'a',num:1,hi:1},{h:'예상 시상금',k:'ex',num:1,hi:1},{h:'지급',k:'g'},{h:'순증 1 잔여',k:'sn',num:1},{h:'윗 급간 잔여(순증)',k:'up',num:1}],
+        cols:[{h:'사업국',k:'nm'},{h:'사업국장',k:'mg'},{h:'순증',k:'b',num:1,crit:1},{h:'달성률(%)',k:'a',num:1,hi:1},{h:'예상 시상금',k:'ex',num:1,hi:1},{h:'지급',k:'g'},{h:'순증 1 잔여',k:'sn',num:1},{h:'윗 급간 잔여(입회)',k:'up',num:1}],
         rows:e.map(function(x,i){var fail=(x.sun8<1)?['b']:[];var r=i+1,cut=r<=3?0:r<=10?3:r<=20?10:r<=30?20:30,t=cut?e[cut-1]:null;
           return {_rank:i+1,_code:x.code,_win:(x.pay>0),_fail:fail,nm:x.nm,mg:x.mg,a:fmt1(x.ach8),b:fmt1(x.sun8),
           ex:x.expPay?fmt(x.expPay):'-',g:(x.pay>0?'지급':(x.expPay>0?'조건미달':'-')),sn:(x.sunNeed>0?fmt1(x.sunNeed):'-'),up:(t&&x.mok8>0)?fmt1(needSunFor(t.ach8,x.mok8,x.sun8)):'-'};}),
