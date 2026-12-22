@@ -1024,7 +1024,7 @@ async function llLoad(mk){
 }
 function llAgg(recs){var P={};recs.forEach(function(o){var k=(o.y==='admin'?'a:':'o:')+(o.s||o.n);var x=P[k]||(P[k]={y:o.y,p:o.p,c:o.c,n:o.n,s:o.s,days:{}});x.days[o.day]=1;if(o.c)x.c=o.c;if(o.p)x.p=o.p;});
   return Object.keys(P).map(function(k){var x=P[k],ds=Object.keys(x.days).sort();x.cnt=ds.length;x.last=ds[ds.length-1];x.nm=x.y==='admin'?'관리자':(((APP.q3cur||{})[x.c]||{}).소속명||x.c||'');x.ch=x.c?chongNameOf(x.c):'-';return x;})
-    .sort(function(a,b){return (b.cnt-a.cnt)||(a.last<b.last?1:-1);});}
+    .sort(function(a,b){return (a.last<b.last?1:a.last>b.last?-1:0)||(b.cnt-a.cnt);});}   // 마지막 접속일 최근 순 → 같은 날이면 접속일수 많은 순
 function loginLogHtml(){
   var mk=S.llMk||curMonthKey(),pm=anaPrevMk(curMonthKey()),C=LL_CACHE[mk];
   var h='<div class="mt" style="margin-top:22px">📒 로그인 기록</div><div class="ib gr">조직장(지구장·지국장·사업국장·총국장)과 관리자의 로그인을 <b>하루 1회</b>로 세요. 26년 12월 15일부터 기록돼요.</div>'
