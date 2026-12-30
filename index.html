@@ -1064,6 +1064,7 @@ var CLOSED_DAYS=['2026-10-30','2026-11-30','2026-12-31'],CLOSED_MSG='월마감�
 function kstDay(){var d=new Date(Date.now()+9*3600e3);return d.toISOString().slice(0,10);}
 function isClosedDay(){return CLOSED_DAYS.indexOf(kstDay())>=0;}
 function closedGuard(){if(!isClosedDay()||S.type==='admin')return false;S.user=null;showPage('lp');var e=document.getElementById('lerr');if(e)e.textContent=CLOSED_MSG;return true;}
+setInterval(function(){if(S.user&&S.type!=='admin')closedGuard();},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.user&&S.type!=='admin')closedGuard();});   // 이미 열어 둔 화면도 마감일엔 로그인 화면으로
 function goChooser(name){if(closedGuard())return;document.getElementById('cNm').textContent=name;showPage('cp');}
 function goAward(){if(closedGuard())return;showPage('up');renderUser();}
 function goIncentive(){if(closedGuard())return;showPage('ip');renderIncentive();}
