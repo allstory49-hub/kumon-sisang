@@ -856,6 +856,7 @@ async function loadClubElite(){
   try{var r6b=await dfetch('cumulative/frozen_inc_jun.json?t='+Date.now());if(r6b.ok)APP.frozenIncJun=(await r6b.json()).inc||{};}catch(e){APP.frozenIncJun=null;}
   try{var r7=await dfetch('cumulative/frozen_tea_jul.json?t='+Date.now());if(r7.ok)APP.frozenTeaJul=(await r7.json()).jul||{};}catch(e){APP.frozenTeaJul=null;}
   try{var r8=await dfetch('cumulative/frozen_tea_aug.json?t='+Date.now());if(r8.ok)APP.frozenTeaAug=(await r8.json()).aug||{};}catch(e){APP.frozenTeaAug=null;}
+  try{var rj=await dfetch('cumulative/jan_extra.json?t='+Date.now());if(rj.ok)APP.janExtra=await rj.json();}catch(e){APP.janExtra=null;}   // 1월 별도 자료(1+1+1·3과목 약정·수학+국어 퇴회율)
   try{var r9=await dfetch('cumulative/frozen_tea_months.json?t='+Date.now());if(r9.ok)APP.frozenTeaMonths=await r9.json();}catch(e){APP.frozenTeaMonths=null;}
   try{var rmt=await dfetch('cumulative/mutoe8.json?t='+Date.now());if(rmt.ok){var mj=await rmt.json();APP.mutoe=mj.cnt||{};APP.mutoeAsof=mj.asof||'';}}catch(e){APP.mutoe=null;}
   try{var r7=await dfetch('cumulative/env_final.json?t='+Date.now());if(r7.ok){var ef=(await r7.json()).jiguk||{};APP.incEnv=[];APP.incEnvMap={};Object.keys(ef).forEach(function(code){var o={소속코드:code,소속명:ef[code].소속명,관리자:ef[code].관리자,인당순증:ef[code].인당순증,순증합:ef[code].순증합,교사평균:ef[code].교사평균,교사6월:ef[code].교사6월,선정:ef[code].선정};APP.incEnv.push(o);APP.incEnvMap[code]=o;});}}catch(e){}
@@ -1116,7 +1117,7 @@ function withMonthView(mk,fn){
   APP.q3cur=bm;APP.meta.date=monthEndLabel(mk);if(v.jaeyak)APP.jaeyak=v.jaeyak;
   TM_KEYS.forEach(function(k){if(v.inc&&v.inc[k]!==undefined)APP[k]=v.inc[k];});
   APP._viewing=mk;
-  var uc=(mk<ORG_REORG_FROM&&S.user&&ORG_CODE_REV[S.user.소속코드])?S.user.소속코드:null;if(uc)S.user.소속코드=ORG_CODE_REV[uc];   // 개편 전 달: 이전 코드로 조회
+  var uc=null;if(S.user&&S.user.소속코드){var c0=S.user.소속코드,c1=c0;if(mk<ORG_REORG2_FROM&&ORG_CODE_REV2[c1])c1=ORG_CODE_REV2[c1];if(mk<ORG_REORG_FROM&&ORG_CODE_REV[c1])c1=ORG_CODE_REV[c1];if(c1!==c0){uc=c0;S.user.소속코드=c1;}}   // 개편 전 달: 이전 코드로 조회
   try{return fn();}
   finally{if(uc)S.user.소속코드=uc;APP.q3cur=sv.q3cur;APP.meta.date=sv.date;APP.jaeyak=sv.jaeyak;TM_KEYS.forEach(function(k){APP[k]=sv[k];});APP._viewing=sv.vw;}
 }
@@ -1128,15 +1129,15 @@ function renderIncentive(){
   // 기본은 현재월. 사용자가 확정월을 명시적으로 고른 게 아니면 항상 현재월로.
   if(!S._imonthSet)S.imonth=String(cm);
   if([String(cm),String(pm)].indexOf(S.imonth)<0)S.imonth=String(cm);
-  var months=[{id:String(cm),l:cm+'월'},{id:String(pm),l:pm+'월 (확정)'}];
+  var months=[{id:String(cm),l:mNo(cm)+'월'},{id:String(pm),l:mNo(pm)+'월 (확정)'}];
   var mtab='<div class="montab">'+months.map(function(m){return '<button class="monb'+(S.imonth===m.id?' on':'')+'" onclick="S.imonth=\''+m.id+'\';S._imonthSet=1;renderIncentive()">'+m.l+'</button>';}).join('')+'</div>';
-  var pk='2026-'+(pm<10?'0':'')+pm, body;
+  var pk=mIdxKey(pm), body;
   if(S.imonth===String(cm))body=incJuly();
   else{
     var vw=APP.monthView[pk];
-    if(vw===undefined){loadMonthView(pk).then(function(){renderIncentive();});body='<div class="ib bl">'+pm+'월 확정 실적을 불러오는 중...</div>';}
+    if(vw===undefined){loadMonthView(pk).then(function(){renderIncentive();});body='<div class="ib bl">'+mNo(pm)+'월 확정 실적을 불러오는 중...</div>';}
     else if(vw&&APP.q3cum&&APP.q3cum.byMonth&&APP.q3cum.byMonth[pk]){
-      body='<div class="ib gr" style="margin-bottom:10px">📌 <b>'+pm+'월 확정</b> · '+monthEndLabel(pk)+' 기준'+(pm===9?' · 3분기 인센티브는 7~9월 누적':'')+'</div>'
+      body='<div class="ib gr" style="margin-bottom:10px">📌 <b>'+mNo(pm)+'월 확정</b> · '+monthEndLabel(pk)+' 기준'+(pm===9?' · 3분기 인센티브는 7~9월 누적':'')+'</div>'
         +withMonthView(pk,function(){return incJuly();});
     }
     else body=incFixedMonth(pm);
@@ -1144,7 +1145,7 @@ function renderIncentive(){
   b.innerHTML=mtab+body;
 }
 // ===== 7월 (확정) =====
-function snapKey(m){return '2026-'+(m<10?'0':'')+m;}
+function snapKey(m){return mIdxKey(m);}
 async function loadMonthSnap(m){
   var k=snapKey(m);
   if(APP.histCache[k])return APP.histCache[k];
@@ -1607,10 +1608,27 @@ var ORG_REORG_FROM='2026-12';
 var ORG_CODE_MAP={"KO131":"KO161","KO132":"KO162","KO159":"KO119","NG000":"JP000","NG110":"JP010","NG111":"JP011","NG112":"JP012","NG190":"JP030","NG191":"JP031","NG192":"JP032","NG210":"JP050","NG211":"JP051","NG212":"JP052","NG213":"JP053","NG250":"JP070","NG251":"JP071","NG252":"JP072","NG253":"JP073","NG270":"JP090","NG271":"JP091","NG272":"JP092","NG273":"JP093","NG290":"JP110","NG291":"JP111","NG299":"JP119","NG310":"JP130","NG311":"JP131","NG312":"JP132","NG330":"JP150","NG331":"JP151","NG332":"JP152","NG339":"JP159","NH000":"JQ000","NH170":"JQ010","NH171":"JQ011","NH172":"JQ012","NH173":"JQ013","NH210":"JQ030","NH211":"JQ031","NH212":"JQ032","NH250":"JQ050","NH251":"JQ051","NH252":"JQ052","NH270":"JQ070","NH271":"JQ071","NH272":"JQ072","NH273":"JQ073","NH290":"JQ090","NH291":"JQ091","NH292":"JQ092","NH310":"JQ110","NH311":"JQ111","NH312":"JQ112","NH313":"JQ113","NJ000":"JR000","NJ050":"JR010","NJ051":"JR011","NJ052":"JR012","NJ250":"JR030","NJ251":"JR031","NJ252":"JR032","NJ270":"JR050","NJ271":"JR051","NJ272":"JR052","NJ290":"JR070","NJ291":"JR071","NJ292":"JR072","NJ293":"JR073","NJ310":"JR090","NJ311":"JR091","NJ312":"JR092","NJ313":"JR093","NJ330":"JR110","NJ331":"JR111","NJ332":"JR112","NJ333":"JR113","NL000":"JS000","NL010":"JS010","NL011":"JS011","NL012":"JS012","NL070":"JS030","NL071":"JS031","NL072":"JS032","NL073":"JS033","NL090":"JS050","NL091":"JS051","NL099":"JS059","NL110":"JS070","NL111":"JS071","NL112":"JS072","NL130":"JS090","NL131":"JS091","NL132":"JS092","NL150":"JS110","NL151":"JS111","NL152":"JS112","NL170":"JS130","NL171":"JS131","NL172":"JS132","NL190":"JS150","NL191":"JS151","NL192":"JS152","NM000":"JT000","NM170":"JT010","NM171":"JT011","NM172":"JT012","NM230":"JT030","NM231":"JT031","NM232":"JT032","NM250":"JT050","NM251":"JT051","NM252":"JT052","NM253":"JT053","NM290":"JT070","NM291":"JT071","NM292":"JT072","NM293":"JT073","NM330":"JT090","NM331":"JT091","NM332":"JT092","NM333":"JT093","NM350":"JT110","NM351":"JT111","NM352":"JT112","NM353":"JT113","TN010":"TN170","TN011":"TN171","TN012":"TN172","TN013":"TN173"};
 var ORG_MERGE_SUM={N1000:'J1000'};
 var ORG_CODE_REV=(function(){var r={};Object.keys(ORG_CODE_MAP).forEach(function(o){r[ORG_CODE_MAP[o]]=o;});return r;})();
+// ═══ 27년 1월 조직개편 (총국 → 영업본부) ═══
+// · J 경동→1영업본부 · K 경서→2영업본부 · R 충청→3영업본부 · T 경상→5영업본부 · S 호남총국 → 3영업본부(R1000)에 합산
+// · 코드만 바뀐 조직(125개: 호남 사업국·지국·지구 SA~SI→RN~RS, 부평 KI130→KH290, 서경북 지국 TJ→TH/TK, 거제·통영): 12월 이전 실적을 새 코드로 이어서
+// · 폐지: 서경북사업국(TJ000)·오창지소(RJ259) 실적은 넘기지 않음 · 신청주3지구(RJ253)는 1월부터
+var ORG_REORG2_FROM='2027-01';
+var ORG_CODE_MAP2={"KI130":"KH290","KI131":"KH291","KI132":"KH292","KI133":"KH293","SA000":"RN000","SA010":"RN010","SA011":"RN011","SA012":"RN012","SA013":"RN013","SA050":"RN030","SA051":"RN031","SA052":"RN032","SA060":"RN050","SA061":"RN051","SA062":"RN052","SA130":"RN070","SA131":"RN071","SA132":"RN072","SA150":"RN090","SA151":"RN091","SA152":"RN092","SA159":"RN099","SB000":"RO000","SB010":"RO010","SB011":"RO011","SB012":"RO012","SB030":"RO030","SB031":"RO031","SB039":"RO039","SB070":"RO050","SB071":"RO051","SB072":"RO052","SB073":"RO053","SB079":"RO059","SB130":"RO070","SB131":"RO071","SB132":"RO072","SB139":"RO079","SC000":"RP000","SC030":"RP010","SC031":"RP011","SC032":"RP012","SC050":"RP030","SC051":"RP031","SC052":"RP032","SC059":"RP039","SC110":"RP050","SC111":"RP051","SC112":"RP052","SC113":"RP053","SC130":"RP070","SC131":"RP071","SC132":"RP072","SC139":"RP079","SG000":"RQ000","SG030":"RQ010","SG031":"RQ011","SG032":"RQ012","SG130":"RQ030","SG131":"RQ031","SG132":"RQ032","SG139":"RQ039","SG150":"RQ050","SG151":"RQ051","SG152":"RQ052","SG170":"RQ070","SG171":"RQ071","SG172":"RQ072","SG173":"RQ073","SG190":"RQ090","SG191":"RQ091","SG192":"RQ092","SG193":"RQ093","SG199":"RQ099","SH000":"RR000","SH010":"RR010","SH011":"RR011","SH012":"RR012","SH110":"RR030","SH111":"RR031","SH112":"RR032","SH130":"RR050","SH131":"RR051","SH132":"RR052","SH170":"RR070","SH171":"RR071","SH172":"RR072","SH173":"RR073","SH190":"RR090","SH191":"RR091","SH192":"RR092","SH193":"RR093","SI000":"RS000","SI010":"RS010","SI011":"RS011","SI012":"RS012","SI013":"RS013","SI030":"RS030","SI031":"RS031","SI032":"RS032","SI050":"RS050","SI051":"RS051","SI052":"RS052","SI053":"RS053","TJ050":"TH410","TJ051":"TH411","TJ052":"TH412","TJ070":"TH430","TJ071":"TH431","TJ079":"TH439","TJ150":"TH450","TJ151":"TH451","TJ152":"TH452","TJ153":"TH453","TJ190":"TK210","TJ191":"TK211","TJ192":"TK212","TJ199":"TK219","TJ210":"TK230","TJ211":"TK231","TJ219":"TK239","TO039":"TO119","TO050":"TO110","TO051":"TO111","TO052":"TO112"};
+var ORG_MERGE_SUM2={S1000:'R1000'};
+var ORG_CODE_REV2=(function(){var r={};Object.keys(ORG_CODE_MAP2).forEach(function(o){r[ORG_CODE_MAP2[o]]=o;});return r;})();
+var BB_NM={J:'1영업본부',K:'2영업본부',R:'3영업본부',T:'5영업본부'},BBS=['J','K','R','T'];
+function bbOf(code){var c=String(code||'').charAt(0);return c==='S'?'R':c;}   // 영업본부 (호남 S → 3본부)
+function bbNm(ch){return BB_NM[ch==='S'?'R':ch]||ch;}
 function orgRemapOn(){return !APP._viewing&&liveKey()>=ORG_REORG_FROM;}
-function orgRemapRec(d){   // {코드:레코드} → 새 코드 기준 사본
-  if(!d)return d;var o={};Object.keys(d).forEach(function(c){var n=ORG_CODE_MAP[c]||c;if(o[n]&&ORG_CODE_MAP[c])return;o[n]=d[c];});
-  Object.keys(ORG_MERGE_SUM).forEach(function(a){var n=ORG_MERGE_SUM[a],A=o[a],B=o[n];if(!A)return;delete o[a];if(!B){o[n]=A;return;}
+function orgRemapRec(d){return orgRemapWith(d,ORG_CODE_MAP,ORG_MERGE_SUM);}   // 12월 개편 기준
+function orgRemapFor(mk,d){   // mk월 자료 → 현재(liveKey) 조직 코드 기준
+  var lk=liveKey(),o=d;if(!o)return o;
+  if(mk<ORG_REORG_FROM&&lk>=ORG_REORG_FROM)o=orgRemapWith(o,ORG_CODE_MAP,ORG_MERGE_SUM);
+  if(mk<ORG_REORG2_FROM&&lk>=ORG_REORG2_FROM)o=orgRemapWith(o,ORG_CODE_MAP2,ORG_MERGE_SUM2);
+  return o;}
+function orgRemapWith(d,MAP,MERGE){   // {코드:레코드} → 새 코드 기준 사본
+  if(!d)return d;var o={};Object.keys(d).forEach(function(c){var n=MAP[c]||c;if(o[n]&&MAP[c])return;o[n]=d[c];});
+  Object.keys(MERGE).forEach(function(a){var n=MERGE[a],A=o[a],B=o[n];if(!A)return;delete o[a];if(!B){o[n]=A;return;}
     var m=Object.assign({},B);Object.keys(A).forEach(function(k){if(k==='달성률'||k==='사번')return;var va=A[k],vb=B[k];if(typeof va==='number'||typeof vb==='number')m[k]=(Number(vb)||0)+(Number(va)||0);});
     if(m.목표!=null&&('달성률' in B))m.달성률=m.목표?q3flr((Number(m.순증)||0)/m.목표*100,1):0;
     if(m.gwa!=null&&('rate' in B))m.rate=m.gwa?q3flr((Number(m.toi)||0)/m.gwa*100,2):0;
@@ -1619,15 +1637,16 @@ function orgRemapRec(d){   // {코드:레코드} → 새 코드 기준 사본
 var _bmR={src:null,sig:'',out:null},_txR={src:null,sig:'',out:null};
 function histBM(){var raw=(APP.q3cum&&APP.q3cum.byMonth)||{};if(!orgRemapOn())return raw;
   var sig=Object.keys(raw).join(',');if(_bmR.src===raw&&_bmR.sig===sig)return _bmR.out;
-  var out={};Object.keys(raw).forEach(function(mk){out[mk]=(mk<ORG_REORG_FROM)?orgRemapRec(raw[mk]):raw[mk];});_bmR={src:raw,sig:sig,out:out};return out;}
+  sig+='|'+liveKey();var out={};Object.keys(raw).forEach(function(mk){out[mk]=orgRemapFor(mk,raw[mk]);});_bmR={src:raw,sig:sig,out:out};return out;}
 function histTX(){var raw=APP.toiExp||{};if(!orgRemapOn())return raw;
   var sig=Object.keys(raw).map(function(k){return k+':'+Object.keys(raw[k]||{}).length;}).join(',');if(_txR.src===raw&&_txR.sig===sig)return _txR.out;
-  var out={};Object.keys(raw).forEach(function(mk){out[mk]=orgRemapRec(raw[mk]);});_txR={src:raw,sig:sig,out:out};return out;}
+  sig+='|'+liveKey();var out={};Object.keys(raw).forEach(function(mk){out[mk]=orgRemapFor('2026-11',raw[mk]);});_txR={src:raw,sig:sig,out:out};return out;}   // 예상퇴회는 월과 상관없이 옛 코드가 섞일 수 있어 두 개편 모두 적용(새 코드는 그대로)
 // 총국 이름: 12월부터 J=경동총국, 북부총국 없음
 function chNm(ch){if(ch==='J')return orgRemapOn()?'경동':'동부';return {K:'경서',N:'북부',R:'충청',S:'호남',T:'경상'}[ch]||ch;}
 // 당월(liveKey) 실적은 q3cur, 지난달은 q3cum.byMonth(확정 보관분)에서 읽는다.
 var QRANGE={O2:['2026-10','2026-11'],Q3:['2026-07','2026-08','2026-09'],Q4:['2026-10','2026-11','2026-12'],
-  H2:['2026-07','2026-08','2026-09','2026-10','2026-11','2026-12']};
+  H2:['2026-07','2026-08','2026-09','2026-10','2026-11','2026-12'],
+  Q1:['2027-01','2027-02','2027-03'],H1:['2027-01','2027-02','2027-03','2027-04','2027-05','2027-06'],Y27:['2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07','2027-08','2027-09','2027-10','2027-11','2027-12']};
 function liveKey(){return curMonthKey();}
 function curQ(){return curMonth()<=9?'Q3':'Q4';}
 function QN(){return curQ()==='Q3'?'3분기':'4분기';}
@@ -2530,7 +2549,7 @@ function julyChongOct(){
 // ═════════════ 11월 인센티브 (노출 스위치: NOV_LIVE · 미리보기: 주소 뒤 ?nov=1 또는 관리자 미리보기 버튼) ═════════════
 var NOV_LIVE=true;
 function novOn(){return NOV_LIVE||!!S.novPrev||/[?&]nov=1/.test(location.search);}
-function isNovView(){return novOn()&&(APP._viewing?APP._viewing==='2026-11':!isDecView());}   // 12월이 되면 11월은 확정 화면(11월 탭)에서만
+function isNovView(){return novOn()&&(APP._viewing?APP._viewing==='2026-11':!decOn());}   // 12월이 되면 11월은 확정 화면(11월 탭)에서만
 var NOV_M=11,NOV_CONTACT=OCT_CONTACT;
 function novAsof(){return (APP.meta&&APP.meta.date)||'';}
 function novGift(){return '<div class="stl" style="margin-top:14px">시상품</div><div class="giftbox"><img class="giftimg" src="footmassage.jpg" alt="휴그랩 펄스힐v2 발마사지기"><div style="font-weight:700;font-size:14px;color:var(--t1)">[휴그랩] 펄스힐v2 발마사지기</div><div class="giftpr">소비자가 72,000원</div></div>';}
@@ -2752,7 +2771,9 @@ function adminInc11(){
 // 노출: 실적일이 12월이 되면 자동 · 미리보기: 주소 뒤 ?dec=1 또는 관리자 통계의 「12월 미리보기」
 var DEC_M=12,DEC_CONTACT=OCT_CONTACT,GIFT12_P=28600;
 function decOn(){return curMonth()>=12||!!S.decPrev||/[?&]dec=1/.test(location.search);}
-function isDecView(){return decOn()&&!APP._viewing;}
+function isDecView(){return decOn()&&(APP._viewing?APP._viewing==='2026-12':!janOn());}   // 1월이 되면 12월은 확정 화면(12월 탭)에서만
+function janOn(){return curMonth()>=13||!!S.janPrev||/[?&]jan=1/.test(location.search);}
+function isJanView(){return janOn()&&!APP._viewing;}
 function decDateBox(extra){return '<div class="ib gr" style="margin-top:0">📅 '+DEC_M+'월 · <span style="opacity:.8">'+novAsof()+' 기준</span>'+(extra||'')+'</div>'
   +(curMonth()<12?'<div class="ib am" style="margin-top:0">👀 미리보기 · 아직 11월 실적이라 12월 기준을 11월 실적에 적용한 값이에요</div>':'');}
 function decGift(){return '<div class="stl" style="margin-top:14px">시상품</div><div class="giftbox"><img class="giftimg" src="dolsot.jpg" alt="로얄슈미츠 돌솥 3종세트"><div style="font-weight:700;font-size:14px;color:var(--t1)">[로얄슈미츠] 돌솥 3종세트</div></div>';}
@@ -2934,7 +2955,7 @@ function adminInc12(){
   var roles=['교사','지구','지국','사업국','총국'];if(!S.aincRole||roles.indexOf(S.aincRole)<0)S.aincRole='교사';
   var rtab='<div class="rtog jsub">'+roles.map(function(r){return '<button class="rtb'+(S.aincRole===r?' on':'')+'" onclick="S.aincRole=\''+r+'\';S.jtab=null;renderAdmin()">'+r+'</button>';}).join('')+'</div>';
   var prev=curMonth()<12;
-  var head='<div class="mt">12월 인센티브 통계'+(prev?'<button class="prtb" style="float:right" onclick="S.decPrev=0;renderAdmin()">↩ 11월 보기</button>':'')+'</div><div class="ib gr">📅 '+(APP.meta.date||'-')+' 기준'+(prev?' · <b>아직 11월 실적이라 12월 기준을 11월 실적에 적용한 값이에요 (현장 미노출)</b>':'')+'</div>'+rtab;
+  var head='<div class="mt">12월 인센티브 통계'+(prev?'<button class="prtb" style="float:right" onclick="S.decPrev=0;renderAdmin()">↩ 11월 보기</button>':(APP._viewing?'':'<button class="prtb" style="float:right" onclick="S.janPrev=1;renderAdmin()">👀 1월 미리보기</button>'))+'</div><div class="ib gr">📅 '+(APP.meta.date||'-')+' 기준'+(prev?' · <b>아직 11월 실적이라 12월 기준을 11월 실적에 적용한 값이에요 (현장 미노출)</b>':'')+'</div>'+rtab;
   function st(title,sub,n,unit,pTxt,amt,share){return '<div class="incstat"><div class="isl">'+title+'<span class="issub">'+sub+'</span></div><div class="isr"><span class="isn">'+fmt(n)+unit+'</span><span class="isp">'+pTxt+'</span><span class="isamt">'+(amt==null?'':(typeof amt==='string'?amt:'예상 '+fmt(amt)+'원'))+'</span>'+(share?prtBtn(share):'')+'</div></div>';}
   function pc(x,t){return t?(x/t*100).toFixed(1)+'%':'-';}
   var body='',q=APP.q3cur||{};
@@ -2966,7 +2987,348 @@ function adminInc12(){
   }
   return head+incStatSort(body);
 }
+// ═════════════ 27년 1월 인센티브 (노출: 1월 실적이 올라오면 자동 · 관리자 미리보기: 12월 통계 화면의 '1월 미리보기' 또는 주소 뒤 ?jan=1) ═════════════
+// 출처: 27년 1월 영업방향 보고서 3-6 캠페인/인센티브 종합 > 조직 INC 세부 (15종)
+var JAN_CONTACT=DEC_CONTACT,GIFT01_P=39270;
+function janPrevMode(){return curMonth()<13;}   // 아직 12월 실적 → 1월 기준을 12월 실적에 적용한 미리보기
+function janHead(){return S.hideJHead?'':'<div class="mt">1월 인센티브</div>';}
+function janDateBox(lbl,extra){return '<div class="ib gr" style="margin-top:0">📅 '+(lbl||'27년 1월')+' · <span style="opacity:.8">'+((APP.meta&&APP.meta.date)||'')+' 기준</span>'+(extra||'')+'</div>'
+  +(janPrevMode()?'<div class="ib am" style="margin-top:0">👀 미리보기 · 아직 12월 실적이라 1월 기준을 12월 실적에 적용한 값이에요</div>':'');}
+function janPend(t){return '<div class="ib am" style="margin-bottom:0">📋 '+t+'</div>';}
+function janX(){return APP.janExtra||{};}   // 별도 자료(1+1+1 · 3과목 약정 · 수학+국어 퇴회율) — cumulative/jan_extra.json
+// 조직 레코드: 월(1월)=q3cur · 분기/반기 누적=q3get · 미리보기=q3cur
+function janGet(code,q){var b=(APP.q3cur||{})[code];
+  if(janPrevMode()||!q){if(!b)return null;var f=Object.assign({},b);f.교사수당월=Number(b.교사수)||0;f.달성률=(Number(b.목표)||0)?q3flr((Number(b.순증)||0)/b.목표*100,1):(Number(b.달성률)||0);return f;}
+  return q3get(code,q);}
+function janCodes(lv){var q=APP.q3cur||{};return Object.keys(q).filter(function(c){return q[c].lv===lv;});}
+function janPer(n,t){return t?n/t:0;}
+// 본부 레코드 (미리보기: 호남 S1000을 3본부에 합산)
+function janBB(ch){var q=APP.q3cur||{},o=q[ch+'1000'];if(!o)return null;var f=Object.assign({},o);
+  if(ch==='R'&&q.S1000&&janPrevMode()){var s=q.S1000;['순증','목표','D순증','일반순증','교사수','입회','퇴회','과목수','스구N','마스타순증'].forEach(function(k){f[k]=(Number(f[k])||0)+(Number(s[k])||0);});f.달성률=f.목표?q3flr(f.순증/f.목표*100,1):0;}
+  f.소속명=bbNm(ch);return f;}
+// 전사 T/O 먼저 → 남은 인원 중 본부별 T/O (정렬된 자격자 배열)
+function janAlloc(arr,nat,per,amtN,amtB){var used=0,cnt={};arr.forEach(function(x){x.sel='';x.pay=0;});
+  arr.forEach(function(x){if(used<nat){x.sel='전사';x.pay=amtN;used++;}});
+  arr.forEach(function(x){if(x.sel)return;var b=x.bb;cnt[b]=cnt[b]||0;if(cnt[b]<(per[b]||0)){x.sel=bbNm(b);x.pay=amtB;cnt[b]++;}});
+  return arr;}
+function janTOtxt(nat,per,amtN,amtB,unit){return '전사 <b>'+nat+unit+'</b> '+fmt(amtN/10000)+'만 · '+BBS.map(function(b){return bbNm(b).replace('영업본부','본부')+' '+per[b]+unit;}).join(' · ')+' '+fmt(amtB/10000)+'만';}
+function janList(rows,meKey,cols,title,cutAt,cutLbl){   // rows: {key,nm,sub,rank,win}
+  var top=rows.slice(0,30),mi=-1;for(var i=0;i<rows.length;i++){if(rows[i].key===meKey){mi=i;break;}}
+  function row(x){var m=(x.key===meKey);return '<div class="r20'+(m?' me':'')+(x.win?' win':'')+'"><div class="r20-n">'+x.rank+'</div><div class="r20-nm">'+x.nm+(m?' <span class="r20-me">나</span>':'')+'</div>'
+    +cols.map(function(c){return '<div class="r20-col"><div class="r20-cv" style="font-size:12px">'+c.f(x)+'</div></div>';}).join('')+'</div>';}
+  var h='<div class="r20 r20h"><div class="r20-n">#</div><div class="r20-nm">소속</div>'+cols.map(function(c){return '<div class="r20-col" style="font-size:10px">'+c.h+'</div>';}).join('')+'</div>';
+  var b='';top.forEach(function(x,i){b+=row(x);if(cutAt&&i+1===cutAt)b+='<div class="r20cutline">— '+cutLbl+' —</div>';});
+  if(mi>=30)b+='<div class="rrsep">···</div>'+row(rows[mi]);
+  return '<div class="r20wrap"><div class="r20head">📊 '+title+'</div>'+h+b+'</div>';}
+function janTier(rank,T){for(var i=0;i<T.length;i++){if(rank<=T[i].to)return i;}return -1;}
+
+// ───────── 교사 ─────────
+// 월성과: 합산과목 순증 5↑ 또는 입회 12↑ (당복 제외) · 콕스타 IH 냄비 4종
+function wol01Row(inc){var sj=inc?(Number(inc.과목순증)||0):0,en=inc?(Number(inc.입회)||0):0;return {sj:sj,en:en,ok:(sj>=5||en>=12)};}
+function wolCard01(){var inc=APP.incMap[(S.user&&S.user.교사번호)||''],r=wol01Row(inc);
+  return '<div class="incsec"><div class="incsech"><span>🏆 [1월] 월 성과</span>'+prtBtn("prtIncList('wol01')")+'</div>'+janDateBox()
+    +critBlock('합산과목 순증 <b>5 이상</b> 또는 입회 <b>12 이상</b> (당복 제외)')
+    +'<div class="stl" style="margin-top:14px">시상품</div><div class="giftbox"><div style="font-weight:700;font-size:14px;color:var(--t1)">[독일 콕스타] 블랑크 올스텐 IH 냄비 4종세트</div><div style="font-size:12px;color:var(--t3)">인터넷가 205,000원</div></div>'
+    +'<div class="incgrid4">'+g4('합산과목 순증 <span style="font-size:9px;color:var(--t3)">(5↑)</span>',fmt1(r.sj),r.sj>=5?'var(--green)':(r.sj<0?'var(--red)':'var(--t1)'))+g4('입회 <span style="font-size:9px;color:var(--t3)">(12↑)</span>',fmt1(r.en),r.en>=12?'var(--green)':'var(--t1)')+'</div>'
+    +'<div class="incres '+(r.ok?'win':'lose')+'">'+(r.ok?'🎉 달성! IH 냄비 4종세트 지급 대상입니다':'아직 미달이에요')+'</div>'
+    +(r.ok?'':'<div class="icremain">🎯 순증 5까지 <b>'+fmt1(5-r.sj)+'</b> 또는 입회 12까지 <b>'+fmt1(12-r.en)+'</b>건 필요</div>')
+    +'<div class="ib bl" style="margin-bottom:0">· 순증·입회 중 하나만 충족해도 돼요 (둘 다 달성해도 1개) · 합산과목 <b>순증</b>은 인정입회·NKU·<b>당복 포함</b>, <b>입회</b>는 당복 제외<br>· 지급월(2월) 기준 재직 일반교사에 한해 지급</div></div>';}
+// 1+1+1 (1구간 1/4~10): 신규·복회 입회 회원 1명당 회원·교사·지구장 각 네이버페이 5,000원
+function pppCard01(isJigu){var X=janX().ppp,me=isJigu?((S.user&&S.user.소속코드)||''):((S.user&&S.user.교사번호)||''),n=X?Number((isJigu?X.j:X.t||{})[me]||0):null;
+  var hd='<div class="incsec"><div class="incsech">🎁 [1월 1구간] 1+1+1</div>'+janDateBox('27년 1월 1구간 (1/4 ~ 1/10)')
+    +critBlock('1월 1구간 <b>신규·복회 입회 회원 1명당</b> 회원 본인·담당 교사·지구장 각 <b>네이버페이 5,000원</b> (1명당 총 15,000원)')
+    +'<div class="ictiers">회원 5,000원 · 교사 5,000원 · 지구장 5,000원 · 1월 마감 후 <b>2월 지급</b></div>';
+  if(n==null)return hd+janPend('신규·복회 입회 회원 자료가 들어오면 '+(isJigu?'지구':'교사')+'별 인원과 예상 금액이 표시돼요.')+'</div>';
+  return hd+'<div class="incgrid4">'+g4('신규·복회 입회 회원',fmt(n)+'명',n>0?'var(--green)':'var(--t1)')+g4('예상 네이버페이',n?fmt(n*5000)+'원':'-',n?'var(--green)':'var(--t2)')+'</div>'
+    +'<div class="ib bl" style="margin-bottom:0">· '+(X.asof||'')+' 기준 자료</div></div>';}
+// 교사 분기·반기 누적 (지난달 = 월 전환 때 보관한 교사 실적 · 당월 = 교사 시상 자료)
+function janTeaRows(q){var lk=liveKey(),ft=((APP.frozenTeaMonths||{}).full)||{},M={};
+  function add(tno,s,t,g,w,code,nm,so,last){var o=M[tno];if(!o)o=M[tno]={tno:tno,s:0,t:0,g:0,w:0,code:code,nm:nm,so:so,gl:0};o.s+=s;o.t+=t;o.g+=g;if(last||!o.code){o.w=w;o.code=code||o.code;o.nm=nm||o.nm;o.so=so||o.so;o.gl=g;}}
+  if(!janPrevMode())(QRANGE[q]||[]).forEach(function(mk){if(mk<lk&&ft[mk]){var F=ft[mk];Object.keys(F).forEach(function(k){var v=F[k];add(k,v[0],v[1],v[2],v[3],v[4],v[5],v[6],false);});}});
+  (APP.teachers||[]).forEach(function(t){if(!t.교사번호)return;add(t.교사번호,Number(t.과목순증)||0,Number(t.퇴회)||0,Number(t.전월말관리과목)||0,Number(t.근무기간)||0,t.소속코드,t.교사명,t.소속명,true);});
+  return Object.keys(M).map(function(k){var o=M[k];o.s=Math.round(o.s*10)/10;o.rate=o.g?q3flr(o.t/o.g*100,2):99;o.bb=bbOf(o.code);return o;});}
+var NOK01={q:'Q1',s:20,r:3.0,w:8,g:300,nat:10,per:{J:3,K:3,R:2,T:2},amtN:200000,amtB:100000,t:'우수교사 녹지원 (1분기)',lbl:'1분기 (1 ~ 3월)',gift:'신세계 상품권 + 녹지원 오찬'};
+var POIT01={q:'H1',s:40,r:3.5,w:12,g:600,nat:10,per:{J:9,K:10,R:6,T:5},amtN:300000,amtB:200000,t:'양평 포이시스 (상반기)',lbl:'상반기 (1 ~ 6월)',gift:'시상금 + 양평 포이시스 행사'};
+function janTeaRank(C){var all=janTeaRows(C.q);all.forEach(function(x){x.ok=(x.s>=C.s&&x.rate<C.r&&x.w>=C.w&&x.gl>=C.g);});
+  all.sort(function(a,b){return (b.ok-a.ok)||(b.s-a.s)||(a.rate-b.rate)||(b.gl-a.gl);});all.forEach(function(x,i){x.rank=i+1;});
+  janAlloc(all.filter(function(x){return x.ok;}),C.nat,C.per,C.amtN,C.amtB);return all;}
+function teaQCard01(C,key){var tno=(S.user&&S.user.교사번호)||'',all=janTeaRank(C),me=all.filter(function(x){return x.tno===tno;})[0];
+  var hd='<div class="incsec"><div class="incsech"><span>🌿 ['+C.lbl.split(' ')[0]+'] '+C.t.replace(/ \(.*\)/,'')+'</span>'+prtBtn("prtIncList('"+key+"')")+'</div>'+janDateBox(C.lbl)
+    +critBlock((C.q==='Q1'?'분기':'반기')+' 누적 합산과목 순증 상위 '+(C.nat+BBS.reduce(function(a,b){return a+C.per[b];},0))+'명 · 조건: 순증 <b>'+C.s+'↑</b> · 퇴회율 <b>'+C.r.toFixed(1)+'% 미만</b> · 근무 <b>'+C.w+'개월↑</b> · 관리과목 <b>'+C.g+'↑</b>')
+    +'<div class="ictiers">'+janTOtxt(C.nat,C.per,C.amtN,C.amtB,'명')+' · '+C.gift+'</div>';
+  if(!me)return hd+janPend('이번 교사 실적 명단에 없어요.')+'</div>';
+  var chk=[['순증 '+C.s+'↑',me.s>=C.s],['퇴회율 '+C.r.toFixed(1)+'% 미만',me.rate<C.r],['근무 '+C.w+'개월↑',me.w>=C.w],['관리과목 '+C.g+'↑',me.gl>=C.g]];
+  var res=me.sel?'🎉 '+me.sel+' 선정권 · 예상 '+fmt(me.pay)+'원':(me.ok?'자격은 충족 · 아직 선정 인원 밖이에요':'아직 조건 미충족이에요');
+  return hd+'<div class="incgrid4">'+g4('누적 과목순증',fmt1(me.s),me.s>=C.s?'var(--green)':'var(--t1)')+g4('누적 퇴회율',me.g?fmtD2(me.rate)+'%':'-',me.rate<C.r?'var(--green)':'var(--red)')+g4('근무',fmt(me.w)+'개월')+g4('관리과목',fmt(me.gl))+'</div>'
+    +'<div class="ib gr" style="margin:6px 0">'+chk.map(function(c){return (c[1]?'✅':'⬜')+' '+c[0];}).join(' &nbsp; ')+'</div>'
+    +'<div class="incres '+(me.sel?'win':'lose')+'">'+res+' <span style="font-size:12px;opacity:.85">(전사 '+me.rank+'위)</span></div>'
+    +(me.s<C.s?'<div class="icremain">🎯 순증 '+C.s+'까지 <b>'+fmt1(C.s-me.s)+'</b> 필요</div>':'')
+    +'<div class="ib bl" style="margin-bottom:0">· 선정순서: 과목순증 ↑ &gt; 퇴회율 ↓ &gt; 관리과목수 ↑ · 전사 '+C.nat+'명을 먼저 뽑고, 나머지는 본부별 T/O<br>· 퇴회율 = 누적 퇴회 ÷ 누적 전월말 관리과목 · 근무·관리과목은 최근 월 기준'+(janPrevMode()||C.q==='Q1'&&liveKey()==='2027-01'?' · 지금은 1월 실적만 반영':'')+'</div></div>';}
+function janTeacher(){var tabs=['월성과','1+1+1','녹지원','양평 포이시스'];if(!S.jtab||tabs.indexOf(S.jtab)<0)S.jtab='월성과';
+  var body=S.jtab==='월성과'?wolCard01():S.jtab==='1+1+1'?pppCard01(false):S.jtab==='녹지원'?teaQCard01(NOK01,'nok01'):teaQCard01(POIT01,'poit01');
+  return janHead()+jSub(tabs,S.jtab)+body+jContact(JAN_CONTACT);}
+
+// ───────── 지구·지국 ─────────
+// 지구 월성과: 3과목 약정 건당 (풀·태블릿 패키지) 2년 1만 · 3년 2만 → 익월 지구 운영비
+function yakCard01(){var X=janX().yak,c=(S.user&&S.user.소속코드)||'',v=X?(X[c]||{y2:0,y3:0}):null;
+  var hd='<div class="incsec"><div class="incsech">📱 [1월] 지구 월성과 · 3과목 약정</div>'+janDateBox()
+    +critBlock('<b>3과목 약정</b> 등록 건당 (풀패키지 · 태블릿패키지 限) · <b>2년 약정 1만원 · 3년 약정 2만원</b>')
+    +'<div class="ictiers">S10 FE 태블릿 3과목 특별 약정 1,000대 한정 · 1/4(월) 10시 판매 개시 · 익월 지구 운영비에 포함 지급</div>';
+  if(!v)return hd+janPend('3과목 약정 등록 자료가 들어오면 지구별 건수와 예상 금액이 표시돼요.')+'</div>';
+  var p=(Number(v.y2)||0)*10000+(Number(v.y3)||0)*20000;
+  return hd+'<div class="incgrid4">'+g4('2년 약정',fmt(v.y2||0)+'건')+g4('3년 약정',fmt(v.y3||0)+'건')+g4('예상 시상금',p?fmt(p)+'원':'-',p?'var(--green)':'var(--t2)')+'</div>'+'<div class="ib bl" style="margin-bottom:0">· '+(X.asof||'')+' 기준 자료</div></div>';}
+// 양평 포이시스 (1분기 지구장 28 · 지국장 12): 누적 달성률 100%↑ · D순증 1↑
+var POIO01={지구:{nat:10,per:{J:5,K:6,R:4,T:3}},지국:{nat:6,per:{J:2,K:2,R:1,T:1}},amtN:200000,amtB:100000};
+function poiORank01(lv){var C=POIO01[lv],arr=janCodes(lv).map(function(c){var f=janGet(c,'Q1');if(!f)return null;var t=Number(f.교사수당월)||0;
+    return {소속코드:c,key:c,소속명:f.소속명,관리자:f.관리자||'',bb:bbOf(c),ach:Number(f.달성률)||0,sun:Number(f.순증)||0,mok:Number(f.목표)||0,D:Number(f.D순증)||0,il:janPer(Number(f.일반순증)||0,t),dl:janPer(Number(f.D순증)||0,t),t:t};}).filter(Boolean);
+  arr.forEach(function(x){x.ok=x.ach>=100&&x.D>=1;});
+  arr.sort(function(a,b){return (b.ok-a.ok)||(b.ach-a.ach)||(b.il-a.il)||(b.dl-a.dl);});arr.forEach(function(x,i){x.rank=i+1;x.nm=orgPerson(x);});
+  janAlloc(arr.filter(function(x){return x.ok;}),C.nat,C.per,POIO01.amtN,POIO01.amtB);arr.forEach(function(x){x.win=!!x.sel;});return arr;}
+function poiOCard01(lv){var C=POIO01[lv],code=(S.user&&S.user.소속코드)||'',arr=poiORank01(lv),me=arr.filter(function(x){return x.key===code;})[0];
+  var hd='<div class="incsec"><div class="incsech"><span>🏞️ [1분기] 양평 포이시스 ('+lv+'장)</span>'+prtBtn("prtIncList('poio01_"+lv+"')")+'</div>'+janDateBox('1분기 (1 ~ 3월)')
+    +critBlock('1분기 누적 합산과목 달성률 상위 '+lv+'장 <b>'+(C.nat+BBS.reduce(function(a,b){return a+C.per[b];},0))+'명</b> · 조건: 달성률 <b>100%↑</b> · D순증 <b>1↑</b>')
+    +'<div class="ictiers">'+janTOtxt(C.nat,C.per,POIO01.amtN,POIO01.amtB,'명')+' · 시상금 + 양평 포이시스 시상 행사</div>';
+  if(!me)return hd+janPend('이번 실적 명단에 없어요.')+'</div>';
+  return hd+'<div class="incgrid4">'+g4('누적 달성률',fmt1(me.ach)+'%',me.ach>=100?'var(--green)':'var(--red)')+g4('누적 순증',fmt1(me.sun))+g4('D순증',fmt(me.D),me.D>=1?'var(--green)':'var(--red)')+g4('예상',me.sel?fmt(me.pay/10000)+'만원':'-',me.sel?'var(--green)':'var(--t2)')+'</div>'
+    +'<div class="incres '+(me.sel?'win':'lose')+'">'+(me.sel?'🎉 '+me.sel+' 선정권 (전사 '+me.rank+'위)':(me.ok?'자격 충족 · 아직 선정 인원 밖이에요 (전사 '+me.rank+'위)':'아직 조건 미충족이에요'))+'</div>'
+    +(me.ach<100?'<div class="icremain">🎯 달성률 100%까지 입회 <b>'+fmt1(needSunFor(100,me.mok,me.sun))+'</b>건 필요</div>':'')+(me.D<1?'<div class="icremain">🎯 D순증 1까지 <b>'+fmt(1-me.D)+'</b> 필요</div>':'')
+    +janList(arr,code,[{h:'달성률',f:function(x){return fmt1(x.ach)+'%';}},{h:'D순증',f:function(x){return fmt(x.D);}},{h:'선정',f:function(x){return x.sel?x.sel.replace('영업본부','본부'):'-';}}],lv+'장 1분기 누적 달성률 순위',0,'')
+    +'<div class="ib bl" style="margin-bottom:0">· 동률 시 일반과목순증(인당) ↑ &gt; D순증(인당) ↑ · 전사 '+C.nat+'명을 먼저 뽑고, 나머지는 본부별 T/O</div></div>';}
+// 연속 순증 (27년 1~12월): 월 합산과목 순증 1↑ 연속 · 3연속 지구 10만/지국 20만 · 6연속 20/40만 · 9연속 금 한 돈 · 12연속 해외연수
+function stkMonths(code){var lk=liveKey(),out=[];if(janPrevMode()){var o=(APP.q3cur||{})[code];return [{mk:'2027-01',s:o?Number(o.순증)||0:null,live:true}];}
+  QRANGE.Y27.forEach(function(mk){if(mk>lk)return;var o=monthOrg(mk)[code];out.push({mk:mk,s:o?Number(o.순증)||0:null,live:mk===lk});});return out;}
+function stkRow(code){var ms=stkMonths(code),n=0;for(var i=ms.length-1;i>=0;i--){if(ms[i].s!=null&&ms[i].s>=1)n++;else break;}var cur=ms[ms.length-1];return {ms:ms,n:n,curOk:!!(cur&&cur.s!=null&&cur.s>=1),cur:cur};}
+function stkPrize(lv,n){var P=lv==='지구'?{3:'10만원',6:'20만원',9:'금 한 돈',12:'해외연수'}:{3:'20만원',6:'40만원',9:'금 한 돈',12:'해외연수'};return P[n]||'';}
+function stkCard01(lv){var code=(S.user&&S.user.소속코드)||'',r=stkRow(code),nx=[3,6,9,12].filter(function(k){return k>r.n;})[0];
+  var tb=[3,6,9,12].map(function(k){var on=r.n>=k;return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">'+k+'연속</div><div class="jtr"><b>'+stkPrize(lv,k)+'</b>'+(on?' <span class="jtnow">달성</span>':'')+'</div></div>';}).join('');
+  return '<div class="incsec"><div class="incsech"><span>🔥 [27년] 연속 순증 ('+lv+'장)</span>'+prtBtn("prtIncList('stk01_"+lv+"')")+'</div>'+janDateBox('27년 1월 ~ 12월')
+    +critBlock('월 합산과목 순증 <b>1 이상</b> 연속 달성 · 연도 중간 시작 포함 · 끊기면 다음 달부터 다시 셈')+'<div class="jtiers">'+tb+'</div>'
+    +'<div class="ib gr" style="margin:6px 0">'+r.ms.map(function(m){return mLbl(m.mk)+' '+(m.s==null?'-':(m.s>=1?'✅':'❌'))+(m.live?'(진행중)':'');}).join(' · ')+'</div>'
+    +'<div class="incres '+(r.n>0?'win':'lose')+'">'+(r.n>0?'🔥 현재 <b>'+r.n+'연속</b> (이번 달 순증 '+fmt1(r.cur.s)+' · 진행 중)':'이번 달 순증 '+fmt1(r.cur&&r.cur.s||0)+' · 순증 1 이상이면 1연속 시작')+'</div>'
+    +(nx?'<div class="icnext">⬆️ '+nx+'연속('+stkPrize(lv,nx)+')까지 '+(nx-r.n)+'개월 더</div>':'')
+    +(!r.curOk?'<div class="icremain">🎯 이번 달 순증 1까지 <b>'+fmt1(1-((r.cur&&r.cur.s)||0))+'</b> 필요</div>':'')
+    +'<div class="ib bl" style="margin-bottom:0">· 예: 1월부터 12개월 연속 → 3월·6월 현금, 9월 금 한 돈, 12월 해외연수 · 시상은 다음 달(4월~) 월별 지급<br>· 당월은 진행 중 실적이라 마감 시 바뀔 수 있어요</div></div>';}
+function janJigu(){var tabs=['3과목 약정','1+1+1','양평 포이시스','연속순증'];if(!S.jtab||tabs.indexOf(S.jtab)<0)S.jtab='3과목 약정';
+  var body=S.jtab==='3과목 약정'?yakCard01():S.jtab==='1+1+1'?pppCard01(true):S.jtab==='양평 포이시스'?poiOCard01('지구'):stkCard01('지구');
+  return janHead()+jSub(tabs,S.jtab)+body+jContact(JAN_CONTACT);}
+// 지국 환경개선 (월별): (N+온공 순증) 인당 상위 5개 지국 (본부별 1 + 1·2본부 차순위 1) · 인당 1↑ · 신형 캐비넷 교체
+function envRank01(){var arr=janCodes('지국').map(function(c){var o=(APP.q3cur||{})[c],t=Number(o.교사수)||0,ns=(Number(o.스구N)||0)+(Number(o.마스타순증)||0);
+    return {소속코드:c,key:c,소속명:o.소속명,관리자:o.관리자||'',bb:bbOf(c),t:t,ns:Math.round(ns*10)/10,per:t?q3flr(ns/t,2):0,raw:t?ns/t:-1e9,ach:Number(o.달성률)||0,toi:(Number(o.과목수)||0)?(Number(o.퇴회)||0)/o.과목수:1};});
+  arr.sort(function(a,b){return (b.raw-a.raw)||(b.ach-a.ach)||(a.toi-b.toi);});arr.forEach(function(x,i){x.rank=i+1;x.ok=x.raw>=1;x.sel='';x.nm=orgPerson(x);});
+  var el=arr.filter(function(x){return x.ok;}),pick=[];
+  BBS.forEach(function(b){var w=el.filter(function(x){return x.bb===b&&!x.sel;})[0];if(w){w.sel=bbNm(b)+' 1위';pick.push(w);}});
+  var ex=el.filter(function(x){return !x.sel&&(x.bb==='J'||x.bb==='K');})[0];if(ex){ex.sel='추가 (1·2본부 차순위)';pick.push(ex);}
+  while(pick.length<5){var nx=el.filter(function(x){return !x.sel;})[0];if(!nx)break;nx.sel='타 본부 대체';pick.push(nx);}   // 본부 내 달성 조직이 없으면 타 본부 달성 지국
+  arr.forEach(function(x){x.win=!!x.sel;});return arr;}
+function envCard01(){var code=(S.user&&S.user.소속코드)||'',arr=envRank01(),me=arr.filter(function(x){return x.key===code;})[0];
+  var hd='<div class="incsec"><div class="incsech"><span>🗄️ [1월] 지국 환경개선</span>'+prtBtn("prtIncList('env01')")+'</div>'+janDateBox('27년 1월 (월별 운영)')
+    +critBlock('(N+온공 순증) <b>인당</b> 상위 <b>5개 지국</b> (영업본부별 1개 + 1·2본부 차순위 1개) · 조건: 인당 순증 <b>1 이상</b>')
+    +'<div class="ictiers">관리자 &amp; 교사 <b>신형 캐비넷 교체</b> · 기보유 시 교사수 × 1만원 지급 후 차순위 대체</div>';
+  if(!me)return hd+janPend('이번 지국 실적 명단에 없어요.')+'</div>';
+  return hd+'<div class="incgrid4">'+g4('N+온공 순증',fmt1(me.ns),me.ns>0?'var(--green)':'var(--red)')+g4('교사수',fmt(me.t))+g4('인당',fmtD2(me.per),me.ok?'var(--green)':'var(--red)')+g4('본부 내 순위',(arr.filter(function(x){return x.bb===me.bb&&x.rank<=me.rank;}).length)+'위')+'</div>'
+    +'<div class="incres '+(me.sel?'win':'lose')+'">'+(me.sel?'🎉 선정권 · '+me.sel:(me.ok?'인당 1 이상 · 아직 선정권 밖이에요':'아직 인당 1 미만이에요'))+'</div>'
+    +(!me.ok?'<div class="icremain">🎯 인당 1까지 N+온공 순증 <b>'+fmt1(Math.max(0,me.t-me.ns))+'</b> 필요</div>':'')
+    +janList(arr.filter(function(x){return x.bb===me.bb;}).map(function(x,i){return Object.assign({},x,{rank:i+1});}),code,[{h:'N+온공',f:function(x){return fmt1(x.ns);}},{h:'인당',f:function(x){return fmtD2(x.per);}},{h:'선정',f:function(x){return x.sel?'✅':'-';}}],bbNm(me.bb)+' 지국 순위',0,'')
+    +'<div class="ib bl" style="margin-bottom:0">· 동률 시 달성률 ↑ &gt; 퇴회율 ↓ · 연간 60개 지국 운영 (매월 선정)</div></div>';}
+// 수학+국어 퇴회율 (상반기): 상위 40개 지국 · 과목순증 1↑ · 전사 5개 교사수×2만 · 본부 10/10/8/7개 교사수×1만
+var MKT01={nat:5,per:{J:10,K:10,R:8,T:7}};
+function mkRank01(){var X=janX().mk;if(!X)return null;var arr=janCodes('지국').map(function(c){var v=X[c],f=janGet(c,'H1')||{};if(!v)return null;var g=Number(v.gwa)||0;
+    return {소속코드:c,key:c,소속명:f.소속명,관리자:f.관리자||'',bb:bbOf(c),t:Number(f.교사수당월)||0,toi:Number(v.toi)||0,gwa:g,rate:g?q3flr(v.toi/g*100,2):99,sun:Number(f.순증)||0,ach:Number(f.달성률)||0,dl:janPer(Number(f.D순증)||0,Number(f.교사수당월)||0)};}).filter(Boolean);
+  arr.forEach(function(x){x.ok=x.sun>=1;});arr.sort(function(a,b){return (b.ok-a.ok)||(a.rate-b.rate)||(b.ach-a.ach)||(b.dl-a.dl);});arr.forEach(function(x,i){x.rank=i+1;x.nm=orgPerson(x);});
+  janAlloc(arr.filter(function(x){return x.ok;}),MKT01.nat,MKT01.per,2,1);arr.forEach(function(x){x.win=!!x.sel;x.amt=x.sel?x.t*x.pay*10000:0;});return arr;}
+function mkCard01(){var code=(S.user&&S.user.소속코드)||'',arr=mkRank01();
+  var hd='<div class="incsec"><div class="incsech">➗ [상반기] 수학+국어 퇴회율</div>'+janDateBox('상반기 (1 ~ 6월)')
+    +critBlock('반기 누적 <b>수학+국어 퇴회율</b> 상위 <b>40개 지국</b> · 조건: 과목순증 <b>1 이상</b> · 퇴회율 낮은 순')
+    +'<div class="ictiers">전사 <b>5개</b> 교사수 × 2만원 · 본부별 1본부 10 · 2본부 10 · 3본부 8 · 5본부 7개 교사수 × 1만원</div>';
+  if(!arr)return hd+janPend('지국별 수학+국어 퇴회·과목수 자료가 들어오면 순위가 표시돼요.')+'</div>';
+  var me=arr.filter(function(x){return x.key===code;})[0];if(!me)return hd+janPend('이번 명단에 없어요.')+'</div>';
+  return hd+'<div class="incgrid4">'+g4('수학+국어 퇴회율',fmtD2(me.rate)+'%')+g4('누적 순증',fmt1(me.sun),me.ok?'var(--green)':'var(--red)')+g4('예상',me.amt?fmt(me.amt)+'원':'-',me.amt?'var(--green)':'var(--t2)')+'</div>'
+    +'<div class="incres '+(me.sel?'win':'lose')+'">'+(me.sel?'🎉 '+me.sel+' 선정권 (전사 '+me.rank+'위)':'아직 선정권 밖이에요 (전사 '+me.rank+'위)')+'</div>'
+    +'<div class="ib bl" style="margin-bottom:0">· 동률 시 달성률 ↑ &gt; D순증(인당) ↑</div></div>';}
+function janJiguk(){var tabs=['환경개선','양평 포이시스','수학+국어','연속순증'];if(!S.jtab||tabs.indexOf(S.jtab)<0)S.jtab='환경개선';
+  var body=S.jtab==='환경개선'?envCard01():S.jtab==='양평 포이시스'?poiOCard01('지국'):S.jtab==='수학+국어'?mkCard01():stkCard01('지국');
+  return janHead()+jSub(tabs,S.jtab)+body+jContact(JAN_CONTACT);}
+
+// ───────── 사업국 ─────────
+var EENT01=[{to:3,a:60},{to:10,a:40},{to:20,a:30},{to:30,a:20},{to:43,a:10}];
+var EACH01=[{to:3,a:80,b:50},{to:10,a:60,b:40},{to:20,a:40,b:30},{to:30,a:30,b:20},{to:43,a:20,b:10}];
+function eentRank01(){var arr=janCodes('사업국').map(function(c){var o=(APP.q3cur||{})[c],t=Number(o.교사수)||0,e=Number(o.입회)||0;return {소속코드:c,key:c,소속명:o.소속명,관리자:o.관리자||'',t:t,e:e,per:t?q3flr(e/t,2):0,raw:t?e/t:-1,ach:Number(o.달성률)||0};});
+  arr.sort(function(a,b){return (b.raw-a.raw)||(b.e-a.e)||(b.ach-a.ach);});arr.forEach(function(x,i){x.rank=i+1;x.ok=x.raw>=6;var ti=janTier(x.rank,EENT01);x.tier=ti;x.pay=(x.ok&&ti>=0)?EENT01[ti].a*10000:0;x.win=x.pay>0;x.nm=orgPerson(x);});return arr;}
+function eachRank01(){var arr=janCodes('사업국').map(function(c){var o=(APP.q3cur||{})[c],t=Number(o.교사수)||0;return {소속코드:c,key:c,소속명:o.소속명,관리자:o.관리자||'',t:t,sun:Number(o.순증)||0,mok:Number(o.목표)||0,ach:(Number(o.목표)||0)?q3flr((Number(o.순증)||0)/o.목표*100,1):(Number(o.달성률)||0),il:janPer(Number(o.일반순증)||0,t),dl:janPer(Number(o.D순증)||0,t)};});
+  arr.sort(function(a,b){return (b.ach-a.ach)||(b.il-a.il)||(b.dl-a.dl);});arr.forEach(function(x,i){x.rank=i+1;var ti=janTier(x.rank,EACH01);if(ti<0)ti=EACH01.length-1;x.tier=ti;x.up=x.sun>=1;x.pay=(x.up?EACH01[ti].a:EACH01[ti].b)*10000;x.win=true;x.nm=orgPerson(x);});return arr;}
+function eentCard01(){var code=(S.user&&S.user.소속코드)||'',arr=eentRank01(),me=arr.filter(function(x){return x.key===code;})[0];
+  var tb=EENT01.map(function(g,i){var on=me&&me.tier===i;var fr=i?EENT01[i-1].to+1:1;return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">'+fr+'~'+g.to+'위</div><div class="jtr"><b>'+g.a+'만원</b>'+(on?' <span class="jtnow">현재</span>':'')+'</div></div>';}).join('');
+  var hd='<div class="incsec"><div class="incsech"><span>📈 [1월] 사업국 인당입회 <span class="rqbadge">상대평가</span></span>'+prtBtn("prtIncList('eent01')")+'</div>'+janDateBox()
+    +critBlock('인당입회 순위 (전 사업국 43개) · 단, 인당입회 <b>6 이상</b> · 인당입회 = 입회 과목수 ÷ 전월말 교사수')+'<div class="jtiers">'+tb+'</div>';
+  if(!me)return hd+janPend('이번 사업국 명단에 없어요.')+'</div>';
+  return hd+'<div class="incgrid4">'+g4('입회',fmt1(me.e))+g4('교사수',fmt(me.t))+g4('인당입회',fmtD2(me.per),me.ok?'var(--green)':'var(--red)')+g4('순위 · 예상',me.rank+'위 · '+(me.pay?fmt(me.pay/10000)+'만':'-'))+'</div>'
+    +'<div class="incres '+(me.win?'win':'lose')+'">'+(me.win?'🎉 '+me.rank+'위 · 예상 '+fmt(me.pay)+'원':'아직 인당입회 6 미만이에요')+'</div>'
+    +(!me.ok?'<div class="icremain">🎯 인당 6까지 입회 <b>'+fmt1(Math.max(0,Math.ceil(me.t*6)-me.e))+'</b>건 필요</div>':'')
+    +rankBoardX(arr,code,[{h:'입회',f:function(x){return fmt1(x.e);}},{h:'인당',f:function(x){return fmtD2(x.per);}},{h:'시상',f:function(x){return x.pay?fmt(x.pay/10000)+'만':'-';}}],function(x){return x.win;},'사업국 인당입회 순위',0,'')
+    +'<div class="ib bl" style="margin-bottom:0">· 동률 시 입회 절대건수 ↑ &gt; 달성률 ↑</div></div>';}
+function eachCard01(){var code=(S.user&&S.user.소속코드)||'',arr=eachRank01(),me=arr.filter(function(x){return x.key===code;})[0];
+  var tb=EACH01.map(function(g,i){var on=me&&me.tier===i;var fr=i?EACH01[i-1].to+1:1;return '<div class="jtier'+(on?' on':'')+'"><div class="jtl">'+fr+'~'+g.to+'위</div><div class="jtr">순증1↑ <b>'+g.a+'만</b> · 1↓ <b>'+g.b+'만</b>'+(on?' <span class="jtnow">현재</span>':'')+'</div></div>';}).join('');
+  var hd='<div class="incsec"><div class="incsech"><span>🎯 [1월] 사업국 달성률 <span class="rqbadge">상대평가</span></span>'+prtBtn("prtIncList('each01')")+'</div>'+janDateBox()
+    +critBlock('합산과목 달성률 순위 (전 사업국 43개) · 과목순증 <b>1 이상 / 미만</b> 차등 · <b>최소 10만원 보장</b>')+'<div class="jtiers">'+tb+'</div>';
+  if(!me)return hd+janPend('이번 사업국 명단에 없어요.')+'</div>';
+  var nx=me.tier>0?EACH01[me.tier-1]:null;
+  return hd+'<div class="incgrid4">'+g4('달성률',fmt1(me.ach)+'%',me.ach>=0?'var(--green)':'var(--red)')+g4('과목순증',fmt1(me.sun),me.up?'var(--green)':'var(--red)')+g4('순위',me.rank+'위')+g4('예상',fmt(me.pay/10000)+'만원','var(--green)')+'</div>'
+    +'<div class="incres win">💰 '+me.rank+'위 · 예상 '+fmt(me.pay)+'원'+(me.up?'':' <span style="font-size:12px;opacity:.85">(순증 1↑이면 '+EACH01[me.tier].a+'만)</span>')+'</div>'
+    +(!me.up?'<div class="icremain">🎯 과목순증 1까지 입회 <b>'+fmt1(1-me.sun)+'</b>건 필요</div>':'')
+    +(nx?(function(){var t=arr[nx.to-1];return t?'<div class="icnext">⬆️ '+nx.to+'위('+t.소속명+' '+fmt1(t.ach)+'%)까지 입회 <b>'+fmt1(needSunFor(t.ach,me.mok,me.sun))+'</b>건 필요</div>':'';})():'')
+    +rankBoardX(arr,code,[{h:'달성률',f:function(x){return fmt1(x.ach)+'%';}},{h:'순증',f:function(x){return fmt1(x.sun);}},{h:'시상',f:function(x){return fmt(x.pay/10000)+'만';}}],function(x){return x.up;},'사업국 달성률 순위',0,'')
+    +'<div class="ib bl" style="margin-bottom:0">· 동률 시 일반과목순증(인당) ↑ &gt; D순증(인당) ↑ · 최소 보장 10만원은 1월 운영비로 선지급, 나머지는 2월 지급</div></div>';}
+function abrRank01(){var arr=janCodes('사업국').map(function(c){var f=janGet(c,'H1');if(!f)return null;return {소속코드:c,key:c,소속명:f.소속명,관리자:f.관리자||'',ach:Number(f.달성률)||0,sun:Number(f.순증)||0,mok:Number(f.목표)||0,dl:janPer(Number(f.D순증)||0,Number(f.교사수당월)||0)};}).filter(Boolean);
+  arr.forEach(function(x){x.ok=x.sun>=1;});arr.sort(function(a,b){return (b.ok-a.ok)||(b.ach-a.ach)||(b.dl-a.dl);});var k=0;arr.forEach(function(x,i){x.rank=i+1;x.win=x.ok&&(++k)<=5;x.nm=orgPerson(x);});return arr;}
+function abrCard01(){var code=(S.user&&S.user.소속코드)||'',arr=abrRank01(),me=arr.filter(function(x){return x.key===code;})[0],w5=arr.filter(function(x){return x.win;}),last=w5[w5.length-1];
+  var hd='<div class="incsec"><div class="incsech"><span>✈️ [상반기] 사업국장 해외연수</span>'+prtBtn("prtIncList('abr01')")+'</div>'+janDateBox('상반기 (1 ~ 6월)')
+    +critBlock('상반기 누적 합산과목 달성률 <b>1~5위</b> 사업국장 · 조건: 과목순증 <b>1 이상</b>')+'<div class="ictiers">사업국장 5명 · 해외연수 (28년 1월 집행 예정)</div>';
+  if(!me)return hd+janPend('이번 사업국 명단에 없어요.')+'</div>';
+  return hd+'<div class="incgrid4">'+g4('누적 달성률',fmt1(me.ach)+'%')+g4('누적 순증',fmt1(me.sun),me.ok?'var(--green)':'var(--red)')+g4('순위',me.rank+'위')+'</div>'
+    +'<div class="incres '+(me.win?'win':'lose')+'">'+(me.win?'🎉 해외연수 선정권 ('+me.rank+'위)':'아직 5위 밖이에요')+'</div>'
+    +(!me.win&&last&&me.ok?'<div class="icnext">⬆️ 5위('+last.소속명+' '+fmt1(last.ach)+'%)까지 입회 <b>'+fmt1(needSunFor(last.ach,me.mok,me.sun))+'</b>건 필요</div>':'')
+    +rankBoardX(arr,code,[{h:'달성률',f:function(x){return fmt1(x.ach)+'%';}},{h:'순증',f:function(x){return fmt1(x.sun);}}],function(x){return x.win;},'상반기 누적 달성률',5,'해외연수 5명')
+    +'<div class="ib bl" style="margin-bottom:0">· 동률 시 달성률 ↑ &gt; D순증(인당) ↑ · 하반기 사업국장 달성률 인센티브는 추후 안내</div></div>';}
+function janEop(){var tabs=['인당입회','달성률','해외연수'];if(!S.jtab||tabs.indexOf(S.jtab)<0)S.jtab='인당입회';
+  var body=S.jtab==='인당입회'?eentCard01():S.jtab==='달성률'?eachCard01():abrCard01();
+  return janHead()+jSub(tabs,S.jtab)+body+jContact(JAN_CONTACT);}
+
+// ───────── 영업본부 ─────────
+var BB_BASE01={J:873,K:937,R:620,T:570},BB_WOL01={J:131,K:140,R:93,T:86},BB_DSN01=[50,30,20,10],BB_TOI01={J:[100,80,60,40],K:[100,80,60,40],R:[80,60,40,20],T:[80,60,40,20]};
+function bbRows01(){var E=histTX()['2027-02']||{},q=APP.q3cur||{};
+  var arr=BBS.map(function(ch){var o=janBB(ch)||{소속명:bbNm(ch)},t=Number(o.교사수)||0,e=Number(o.입회)||0,sun=Number(o.순증)||0,D=Number(o.D순증)||0;
+    var ex=E[ch+'1000'];if(!ex&&ch==='R'&&E.S1000&&E.R1000)ex=null;
+    var toi=ex?Number(ex.toi)||0:null,gwa=ex?(Number(ex.gwa)||Number(o.과목수)||0):0;
+    return {ch:ch,code:ch+'1000',소속코드:ch+'1000',nm:bbNm(ch),mg:o.관리자||'',t:t,e:e,per:t?q3flr(e/t,2):0,sun:sun,D:D,dper:t?D/t:-1e9,ach:Number(o.달성률)||0,toi:toi,gwa:gwa,rate:(toi!=null&&gwa)?q3flr(toi/gwa*100,2):null};});
+  arr.forEach(function(x){x.wolOk=x.sun>=1||x.per>=6.5;x.wol=x.wolOk?BB_WOL01[x.ch]:0;x.base=BB_BASE01[x.ch];});
+  var ds=arr.slice().sort(function(a,b){return b.dper-a.dper;});ds.forEach(function(x,i){x.drank=i+1;x.dsn=x.D>=1?BB_DSN01[i]:0;});
+  var tr=arr.filter(function(x){return x.rate!=null;}).sort(function(a,b){return a.rate-b.rate;});tr.forEach(function(x,i){x.trank=i+1;x.tp=x.rate<=5.0?BB_TOI01[x.ch][i]:0;});
+  arr.forEach(function(x){x.tot=x.base+x.wol+(x.dsn||0)+(x.tp||0);});return arr;}
+function bbLeadCard01(){var code=(S.user&&S.user.소속코드)||'',ch=bbOf(code),L=bbRows01(),me=L.filter(function(x){return x.ch===ch;})[0]||{};
+  function tbl(cols,rows){return '<div class="r20wrap"><div class="r20 r20h"><div class="r20-nm">영업본부</div>'+cols.map(function(c){return '<div class="r20-col" style="font-size:10px">'+c.h+'</div>';}).join('')+'</div>'
+    +rows.map(function(x){var m=x.ch===ch;return '<div class="r20'+(m?' me':'')+'"><div class="r20-nm">'+x.nm+(m?' <span class="r20-me">나</span>':'')+'</div>'+cols.map(function(c){return '<div class="r20-col"><div class="r20-cv" style="font-size:12px">'+c.f(x)+'</div></div>';}).join('')+'</div>';}).join('')+'</div>';}
+  return '<div class="incsec"><div class="incsech"><span>🏛️ [1월] 영업본부 시책운영</span>'+prtBtn("prtIncList('bb01')")+'</div>'+janDateBox('27년 1월',' · '+bbNm(ch))
+    +'<div class="ib am" style="margin-top:0">※ 조직규모에 따른 배정금액은 <b>임시 금액</b>이에요 (지급 월 조직규모 반영하여 변동 예정)</div>'
+    +'<div class="incres win">💰 우리 본부 예상 합계 <b>'+fmt(me.tot||0)+'만원</b> <span style="font-size:12px;opacity:.85">(③ 2월 퇴회율은 2월 8일 마감 기준)</span></div>'
+    +'<div class="stl">■ 기본 배정 <span style="font-size:11px;color:var(--t3)">(과목수·교사수·지구수 비례 · 합계 3,000만원)</span></div><div class="incres win">💰 기본 배정 <b>'+fmt(me.base||0)+'만원</b></div>'
+    +'<div class="stl" style="margin-top:12px">■ ① 1월 월성과 · 순증 1↑ 또는 인당입회 6.5↑</div>'
+    +'<div class="incgrid4">'+g4('1월 순증',fmt1(me.sun),me.sun>=1?'var(--green)':'var(--red)')+g4('인당입회',fmtD2(me.per),me.per>=6.5?'var(--green)':'var(--t1)')+g4('예상',me.wolOk?fmt(me.wol)+'만원':'-',me.wolOk?'var(--green)':'var(--t2)')+'</div>'
+    +(!me.wolOk?'<div class="icremain">🎯 순증 1까지 입회 <b>'+fmt1(1-me.sun)+'</b>건 또는 인당 6.5까지 입회 <b>'+fmt1(Math.max(0,Math.ceil(me.t*6.5)-me.e))+'</b>건 필요</div>':'')
+    +'<div class="stl" style="margin-top:12px">■ ② 1월 D순증 인당 순위 · 1위 50만 · 2위 30만 · 3위 20만 · 4위 10만 (D순증 1↑)</div>'
+    +tbl([{h:'D순증',f:function(x){return fmt(x.D);}},{h:'인당',f:function(x){return fmtD2(x.dper>-1e8?x.dper:0);}},{h:'순위',f:function(x){return x.drank+'위';}},{h:'시상',f:function(x){return x.dsn?x.dsn+'만':'-';}}],L.slice().sort(function(a,b){return a.drank-b.drank;}))
+    +'<div class="stl" style="margin-top:12px">■ ③ 2월 퇴회율 5.0% 이하 순위 (2월 8일 마감 기준)</div><div class="ictiers">1·2본부 1위 100만 · 2위 80만 · 3위 60만 · 4위 40만 / 3·5본부 1위 80만 · 2위 60만 · 3위 40만 · 4위 20만</div>'
+    +(L.some(function(x){return x.rate!=null;})?tbl([{h:'2월 예상퇴회',f:function(x){return x.toi!=null?fmt1(x.toi):'-';}},{h:'퇴회율',f:function(x){return x.rate!=null?fmtD2(x.rate)+'%':'-';}},{h:'시상',f:function(x){return x.tp?x.tp+'만':'-';}}],L.slice().sort(function(a,b){return (a.trank||9)-(b.trank||9);})):'<div class="ib am">2월 예상퇴회 자료가 아직 없어요.</div>')
+    +'<div class="stl" style="margin-top:12px">■ 영업본부 종합</div>'
+    +tbl([{h:'기본',f:function(x){return fmt(x.base);}},{h:'①',f:function(x){return x.wol?fmt(x.wol):'-';}},{h:'②',f:function(x){return x.dsn?fmt(x.dsn):'-';}},{h:'③',f:function(x){return x.tp?fmt(x.tp):'-';}},{h:'합계(만)',f:function(x){return '<b>'+fmt(x.tot)+'</b>';}}],L)
+    +'<div class="ib bl" style="margin-bottom:0">· 월 40.0백만원 총액 (기본 30.0 + 추가배정 10.0) · 인당입회 = 입회 ÷ 전월말 교사수 · 2월 퇴회율 = 2월 예상퇴회 ÷ 1월말 관리과목</div></div>';}
+function grandRank01(){var arr=BBS.map(function(ch){var f=janPrevMode()?janBB(ch):q3get(ch+'1000','H1');f=f||{};return {ch:ch,nm:bbNm(ch),mg:f.관리자||'',ach:(Number(f.목표)||0)?q3flr((Number(f.순증)||0)/f.목표*100,1):(Number(f.달성률)||0),sun:Number(f.순증)||0,mok:Number(f.목표)||0};});
+  arr.sort(function(a,b){return b.ach-a.ach;});arr.forEach(function(x,i){x.rank=i+1;});return arr;}
+function grandCard01(){var ch=bbOf((S.user&&S.user.소속코드)||''),arr=grandRank01(),me=arr.filter(function(x){return x.ch===ch;})[0]||{},t=arr[0];
+  return '<div class="incsec"><div class="incsech">🏆 [상반기] GRAND AWARDS</div>'+janDateBox('상반기 (1 ~ 6월)')
+    +critBlock('반기 누적 합산과목 달성률 <b>1위 영업본부</b> (반기별 1개) · 시상금 <b>1,000만원</b>')+'<div class="ictiers">1위 영업본부 전략회의 현장에서 총괄대표 직접 방문 시상 (상반기분 27년 7월)</div>'
+    +'<div class="incres '+(me.rank===1?'win':'lose')+'">'+(me.rank===1?'🎉 현재 1위 · 1,000만원':'현재 '+me.rank+'위 · 1위 '+t.nm+' '+fmt1(t.ach)+'%')+'</div>'
+    +(me.rank>1?'<div class="icnext">⬆️ 1위까지 입회 <b>'+fmt1(needSunFor(t.ach,me.mok,me.sun))+'</b>건 필요</div>':'')
+    +'<div class="r20wrap"><div class="r20 r20h"><div class="r20-n">#</div><div class="r20-nm">영업본부</div><div class="r20-col" style="font-size:10px">누적목표</div><div class="r20-col" style="font-size:10px">누적순증</div><div class="r20-col">달성률</div></div>'
+    +arr.map(function(x){var m=x.ch===ch;return '<div class="r20'+(m?' me':'')+(x.rank===1?' win':'')+'"><div class="r20-n">'+x.rank+'</div><div class="r20-nm">'+x.nm+' '+x.mg+(m?' <span class="r20-me">나</span>':'')+'</div><div class="r20-col"><div class="r20-cv" style="font-size:12px">'+fmt(Math.round(x.mok))+'</div></div><div class="r20-col"><div class="r20-cv" style="font-size:12px">'+fmt1(x.sun)+'</div></div><div class="r20-col"><div class="r20-cv">'+fmt1(x.ach)+'%</div></div></div>';}).join('')+'</div>'
+    +'<div class="ib bl" style="margin-bottom:0">· 하반기(7~12월)도 같은 기준으로 1개 본부 시상</div></div>';}
+function janBonbu(){var tabs=['시책운영','GRAND AWARDS','🏫 본부 관리'];if(!S.jtab||tabs.indexOf(S.jtab)<0)S.jtab='시책운영';
+  if(S.jtab==='🏫 본부 관리')return jSub(tabs,S.jtab)+chongManage('inc');
+  return janHead()+jSub(tabs,S.jtab)+(S.jtab==='시책운영'?bbLeadCard01():grandCard01())
+    +'<div class="ib bl" style="margin-top:10px">· 교재풀이 캠페인(KPS)·영업부문 기간별·타겟별 인센티브는 지속 운영 사항이에요</div>'+jContact(JAN_CONTACT);}
+
+// ── 본부 관리 · 우리 본부 산하 달성 현황 (1월) ──
+function cmIncentive01(){var lv=S._cmLv,my=bbOf(S.user.소속코드||'');function inC(c){return bbOf(c)===my;}
+  function card(title,cond,n,pTxt,amt,key){return '<div class="incstat"><div class="isl">'+title+'<span class="issub">'+cond+'</span></div><div class="isr"><span class="isn">'+fmt(n)+'개</span><span class="isp">'+pTxt+'</span><span class="isamt">'+amt+'</span>'+(key?isb(key):'')+'</div></div>';}
+  var cards='';
+  if(lv==='지구'){var cs=janCodes('지구').filter(inC),po=poiORank01('지구').filter(function(x){return inC(x.key);}),pw=po.filter(function(x){return x.sel;}),sk=cs.filter(function(c){return stkRow(c).curOk;});
+    cards=card('🏞️ [1분기] 양평 포이시스 (지구장)','달성률 100%↑ · D순증 1↑ · 전사 10 + 본부 T/O',pw.length,fmt(pw.length)+'/'+fmt(cs.length),'선정권',"prtIncList('poio01_지구')")
+      +card('🔥 [27년] 연속 순증 (지구장)','이번 달 순증 1↑ 진행 중',sk.length,fmt(sk.length)+'/'+fmt(cs.length),'3연속 10만',"prtIncList('stk01_지구')");
+  }else if(lv==='지국'){var ck=janCodes('지국').filter(inC),ev=envRank01().filter(function(x){return inC(x.key)&&x.sel;}),po2=poiORank01('지국').filter(function(x){return inC(x.key)&&x.sel;}),sk2=ck.filter(function(c){return stkRow(c).curOk;});
+    cards=card('🗄️ [1월] 지국 환경개선','N+온공 순증 인당 1↑ · 본부별 1 + 1·2본부 차순위 1',ev.length,'우리 본부','신형 캐비넷',"prtIncList('env01')")
+      +card('🏞️ [1분기] 양평 포이시스 (지국장)','달성률 100%↑ · D순증 1↑ · 전사 6 + 본부 T/O',po2.length,fmt(po2.length)+'/'+fmt(ck.length),'선정권',"prtIncList('poio01_지국')")
+      +card('🔥 [27년] 연속 순증 (지국장)','이번 달 순증 1↑ 진행 중',sk2.length,fmt(sk2.length)+'/'+fmt(ck.length),'3연속 20만',"prtIncList('stk01_지국')");
+  }else{var ce=janCodes('사업국').filter(inC),en=eentRank01().filter(function(x){return inC(x.key);}),enw=en.filter(function(x){return x.win;}),ea=eachRank01().filter(function(x){return inC(x.key);}),ab=abrRank01().filter(function(x){return inC(x.key)&&x.win;});
+    cards=card('📈 [1월] 사업국 인당입회','인당 6↑ 순위제 60~10만',enw.length,fmt(enw.length)+'/'+fmt(ce.length),'예상 '+fmt(enw.reduce(function(a,x){return a+x.pay;},0))+'원',"prtIncList('eent01')")
+      +card('🎯 [1월] 사업국 달성률','달성률 순위 · 순증 1↑/1↓ 차등 · 최소 10만',ea.length,fmt(ea.length)+'/'+fmt(ce.length),'예상 '+fmt(ea.reduce(function(a,x){return a+x.pay;},0))+'원',"prtIncList('each01')")
+      +card('✈️ [상반기] 사업국장 해외연수','누적 달성률 1~5위 · 순증 1↑',ab.length,'전사 5명 중','해외연수',"prtIncList('abr01')");}
+  return '<div style="margin-top:6px"><div class="stl">💰 '+lv+' 인센티브 (우리 본부 달성 현황 · 1월)</div>'+cards+'</div>';}
+
+// ── 관리자 통계 (1월) ──
+function adminInc01(){var roles=['교사','지구','지국','사업국','총국'];if(!S.aincRole||roles.indexOf(S.aincRole)<0)S.aincRole='교사';
+  var rtab='<div class="rtog jsub">'+roles.map(function(r){return '<button class="rtb'+(S.aincRole===r?' on':'')+'" onclick="S.aincRole=\''+r+'\';S.jtab=null;renderAdmin()">'+(r==='총국'?'영업본부':r)+'</button>';}).join('')+'</div>';
+  var prev=janPrevMode();
+  var head='<div class="mt">1월 인센티브 통계'+(prev?'<button class="prtb" style="float:right" onclick="S.janPrev=0;renderAdmin()">↩ 12월 보기</button>':'')+'</div><div class="ib gr">📅 '+(APP.meta.date||'-')+' 기준'+(prev?' · <b>아직 12월 실적이라 1월 기준을 12월 실적에 적용한 미리보기예요 (관리자만 보여요)</b>':'')+'</div>'+rtab;
+  function st(title,sub,n,unit,pTxt,amt,share){return '<div class="incstat"><div class="isl">'+title+'<span class="issub">'+sub+'</span></div><div class="isr"><span class="isn">'+fmt(n)+unit+'</span><span class="isp">'+pTxt+'</span><span class="isamt">'+(amt==null?'':(typeof amt==='string'?amt:'예상 '+fmt(amt)+'원'))+'</span>'+(share?isb(share):'')+'</div></div>';}
+  function pc(x,t){return t?(x/t*100).toFixed(1)+'%':'-';}
+  var X=janX(),body='';
+  if(S.aincRole==='교사'){var L=APP.incList||[],w=L.filter(function(r){return wol01Row(r).ok;}).length,nk=janTeaRank(NOK01),nw=nk.filter(function(x){return x.sel;}),pt=janTeaRank(POIT01),pw=pt.filter(function(x){return x.sel;});
+    body='<div class="incwrap">'+st('[1월] 월 성과 (IH 냄비 4종)','합산과목 순증 5↑ 또는 입회 12↑ (당복 제외) · 1개 '+fmt(GIFT01_P)+'원',w,'명',pc(w,L.length),w*GIFT01_P,"prtIncList('wol01')")
+      +st('[1월 1구간] 1+1+1','신규·복회 입회 회원 1명당 회원·교사·지구장 각 5,000원',X.ppp?Object.keys(X.ppp.t||{}).length:0,'명',X.ppp?'교사':'-',X.ppp?Object.keys(X.ppp.t||{}).reduce(function(a,k){return a+(Number(X.ppp.t[k])||0)*15000;},0):'자료 대기',null)
+      +st('[1분기] 우수교사 녹지원','순증 20↑·퇴회율 3.0%↓·근무 8개월↑·관리 300↑ · 자격 '+fmt(nk.filter(function(x){return x.ok;}).length)+'명',nw.length,'명','T/O 20',nw.reduce(function(a,x){return a+x.pay;},0),"prtIncList('nok01')")
+      +st('[상반기] 양평 포이시스 (교사)','순증 40↑·퇴회율 3.5%↓·근무 12개월↑·관리 600↑ · 자격 '+fmt(pt.filter(function(x){return x.ok;}).length)+'명',pw.length,'명','T/O 40',pw.reduce(function(a,x){return a+x.pay;},0),"prtIncList('poit01')")+'</div>';
+  }else if(S.aincRole==='지구'||S.aincRole==='지국'){var lv=S.aincRole,cs=janCodes(lv),po=poiORank01(lv),pw2=po.filter(function(x){return x.sel;}),sk=cs.filter(function(c){return stkRow(c).curOk;}).length;
+    body='<div class="incwrap">'+(lv==='지구'?st('[1월] 지구 월성과 · 3과목 약정','2년 1만 · 3년 2만 (건당)',X.yak?Object.keys(X.yak).length:0,'개','-',X.yak?Object.keys(X.yak).reduce(function(a,k){return a+(Number(X.yak[k].y2)||0)*10000+(Number(X.yak[k].y3)||0)*20000;},0):'자료 대기',null):'')
+      +(lv==='지국'?(function(){var ev=envRank01().filter(function(x){return x.sel;});return st('[1월] 지국 환경개선','N+온공 인당 1↑ · 본부별 1 + 1·2본부 차순위 · 1위 '+(ev[0]?shortName(ev[0].소속명)+' '+fmtD2(ev[0].per):'-'),ev.length,'개','T/O 5','신형 캐비넷',"prtIncList('env01')");})()
+        +(function(){var mk=mkRank01();return st('[상반기] 수학+국어 퇴회율','순증 1↑ · 전사 5 + 본부 35 · 교사수 × 2만/1만',mk?mk.filter(function(x){return x.sel;}).length:0,'개','T/O 40',mk?mk.reduce(function(a,x){return a+x.amt;},0):'자료 대기',null);})():'')
+      +st('[1분기] 양평 포이시스 ('+lv+'장)','달성률 100%↑ · D순증 1↑ · 자격 '+fmt(po.filter(function(x){return x.ok;}).length)+'개',pw2.length,'명','T/O '+(lv==='지구'?28:12),pw2.reduce(function(a,x){return a+x.pay;},0),"prtIncList('poio01_"+lv+"')")
+      +st('[27년] 연속 순증 ('+lv+'장)','이번 달 순증 1↑ 진행 중 · 3연속 '+(lv==='지구'?'10만':'20만'),sk,'개',pc(sk,cs.length),'진행 중',"prtIncList('stk01_"+lv+"')")+'</div>';
+  }else if(S.aincRole==='사업국'){var en=eentRank01(),enw=en.filter(function(x){return x.win;}),ea=eachRank01(),ab=abrRank01().filter(function(x){return x.win;});
+    body='<div class="incwrap">'+st('[1월] 사업국 인당입회','인당 6↑ 순위제 · 1위 '+(en[0]?shortName(en[0].소속명)+' '+fmtD2(en[0].per):'-')+' · 6↑ '+fmt(en.filter(function(x){return x.ok;}).length)+'개',enw.length,'개','43개',enw.reduce(function(a,x){return a+x.pay;},0),"prtIncList('eent01')")
+      +st('[1월] 사업국 달성률','순위제 · 순증 1↑/1↓ 차등 · 최소 10만 · 1위 '+(ea[0]?shortName(ea[0].소속명)+' '+fmt1(ea[0].ach)+'%':'-'),ea.length,'개','전체',ea.reduce(function(a,x){return a+x.pay;},0),"prtIncList('each01')")
+      +st('[상반기] 사업국장 해외연수','누적 달성률 1~5위 · 순증 1↑',ab.length,'명','T/O 5','해외연수',"prtIncList('abr01')")+'</div>';
+  }else{var L2=bbRows01(),g=grandRank01();
+    body='<div class="incwrap">'+st('[1월] 영업본부 시책운영','기본 3,000만 + ① 월성과 ② D순증 인당 ③ 2월 퇴회율',4,'개','전체',Math.round(L2.reduce(function(a,x){return a+x.tot;},0)*10000),"prtIncList('bb01')")
+      +st('[상반기] GRAND AWARDS','반기 누적 달성률 1위 영업본부 · 현재 1위 '+(g[0]?g[0].nm+' '+fmt1(g[0].ach)+'%':'-'),1,'개','T/O 1',10000000,null)+'</div>';}
+  return head+incStatSort(body);}
+
+// ── 공유 명단 (1월) ──
+function prtJan(key){
+  if(key==='wol01'){var a=(APP.incList||[]).filter(function(x){return wol01Row(x).ok;}).sort(function(p,q){return ((Number(q.과목순증)||0)-(Number(p.과목순증)||0))||((Number(q.입회)||0)-(Number(p.입회)||0));});
+    prtOpen({title:'[1월] 교사 월 성과 인센티브 대상자',sub:'합산과목 순증 5↑ 또는 입회 12↑ (당복 제외) · 콕스타 IH 냄비 4종세트 · 대상 '+fmt(a.length)+'명',
+      cols:[{h:'소속',k:'소속명'},{h:'교사명',k:'교사명'},{h:'과목순증',k:'a',num:1,hi:1},{h:'입회',k:'b',num:1,hi:1}],
+      rows:a.map(function(x,i){return {_rank:i+1,_win:true,소속명:x.소속명,교사명:x.교사명,a:fmt1(Number(x.과목순증)||0),b:fmt1(Number(x.입회)||0)};}),cutLabel:fmt(a.length)+'명',n:Math.min(50,a.length)});return true;}
+  if(key==='nok01'||key==='poit01'){var C=key==='nok01'?NOK01:POIT01,all=janTeaRank(C).filter(function(x){return x.ok;});
+    prtOpen({title:'['+C.lbl.split(' ')[0]+'] 교사 '+C.t,sub:'순증 '+C.s+'↑ · 퇴회율 '+C.r.toFixed(1)+'% 미만 · 근무 '+C.w+'개월↑ · 관리과목 '+C.g+'↑ · 자격 '+fmt(all.length)+'명',
+      cols:[{h:'소속',k:'so'},{h:'교사명',k:'nm'},{h:'본부',k:'bb'},{h:'누적 순증',k:'s',num:1,hi:1},{h:'퇴회율(%)',k:'r',num:1},{h:'관리과목',k:'g',num:1},{h:'근무(월)',k:'w',num:1},{h:'선정',k:'sel'},{h:'시상금',k:'p',num:1,hi:1}],
+      rows:all.map(function(x,i){return {_rank:i+1,_win:!!x.sel,so:x.so,nm:x.nm,bb:bbNm(x.bb),s:fmt1(x.s),r:fmtD2(x.rate),g:fmt(x.gl),w:fmt(x.w),sel:x.sel||'-',p:x.pay?fmt(x.pay):'-'};}),cutLabel:'전사 '+C.nat+'명 + 본부별 T/O',n:Math.min(60,all.length)});return true;}
+  if(/^poio01_/.test(key)){var lv=key.split('_')[1],arr=poiORank01(lv);
+    prtOpen({title:'[1분기] 양평 포이시스 ('+lv+'장)',sub:'누적 달성률 100%↑ · D순증 1↑ · '+janTOtxt(POIO01[lv].nat,POIO01[lv].per,POIO01.amtN,POIO01.amtB,'명').replace(/<[^>]+>/g,''),
+      cols:[{h:lv,k:'nm'},{h:lv+'장',k:'mg'},{h:'본부',k:'bb'},{h:'누적목표',k:'mk',num:1},{h:'누적순증',k:'sn',num:1},{h:'달성률(%)',k:'a',num:1,hi:1},{h:'D순증',k:'d',num:1},{h:'선정',k:'sel'},{h:'시상금',k:'p',num:1,hi:1}],
+      rows:arr.map(function(x,i){var f=[];if(x.ach<100)f.push('a');if(x.D<1)f.push('d');return {_rank:i+1,_code:x.key,_win:!!x.sel,_fail:f,nm:x.소속명,mg:x.관리자,bb:bbNm(x.bb),mk:fmt(Math.round(x.mok)),sn:fmt1(x.sun),a:fmt1(x.ach),d:fmt(x.D),sel:x.sel||'-',p:x.pay?fmt(x.pay):'-'};}),cutLabel:'달성률 100%↑ & D순증 1↑',n:50});return true;}
+  if(/^stk01_/.test(key)){var lv2=key.split('_')[1],ar=janCodes(lv2).map(function(c){var o=(APP.q3cur||{})[c],r=stkRow(c);return {c:c,nm:o.소속명,mg:o.관리자||'',r:r};});ar.sort(function(a,b){return (b.r.n-a.r.n)||((b.r.cur&&b.r.cur.s||0)-(a.r.cur&&a.r.cur.s||0));});
+    prtOpen({title:'[27년] 연속 순증 ('+lv2+'장)',sub:'월 합산과목 순증 1↑ 연속 · 3연속 '+(lv2==='지구'?'10만 · 6연속 20만':'20만 · 6연속 40만')+' · 9연속 금 한 돈 · 12연속 해외연수',
+      cols:[{h:lv2,k:'nm'},{h:lv2+'장',k:'mg'},{h:'이번 달 순증',k:'s',num:1,hi:1},{h:'연속',k:'n',num:1,hi:1}],
+      rows:ar.map(function(x,i){return {_rank:i+1,_code:x.c,_win:x.r.curOk,_fail:x.r.curOk?[]:['s'],nm:x.nm,mg:x.mg,s:fmt1(x.r.cur&&x.r.cur.s||0),n:fmt(x.r.n)};}),cutLabel:'순증 1↑',n:50});return true;}
+  if(key==='env01'){var ev=envRank01();
+    prtOpen({title:'[1월] 지국 환경개선',sub:'(N+온공 순증) 인당 1↑ · 본부별 1개 + 1·2본부 차순위 1개 · 신형 캐비넷 교체',
+      cols:[{h:'지국',k:'nm'},{h:'지국장',k:'mg'},{h:'본부',k:'bb'},{h:'N+온공 순증',k:'ns',num:1},{h:'교사수',k:'t',num:1},{h:'인당',k:'per',num:1,hi:1},{h:'선정',k:'sel'}],
+      rows:ev.map(function(x,i){return {_rank:i+1,_code:x.key,_win:!!x.sel,_fail:x.ok?[]:['per'],nm:x.소속명,mg:x.관리자,bb:bbNm(x.bb),ns:fmt1(x.ns),t:fmt(x.t),per:fmtD2(x.per),sel:x.sel||'-'};}),cutLabel:'인당 1↑',n:50});return true;}
+  if(key==='eent01'){var en=eentRank01();
+    prtOpen({title:'[1월] 사업국 인당입회',sub:'인당입회 6↑ 순위제 · 1~3위 60만 · 4~10위 40만 · 11~20위 30만 · 21~30위 20만 · 31~43위 10만',
+      cols:[{h:'사업국',k:'nm'},{h:'사업국장',k:'mg'},{h:'입회',k:'e',num:1},{h:'교사수',k:'t',num:1},{h:'인당입회',k:'p',num:1,hi:1},{h:'시상금',k:'pay',num:1,hi:1}],
+      rows:en.map(function(x){return {_rank:x.rank,_code:x.key,_win:x.win,_fail:x.ok?[]:['p'],nm:x.소속명,mg:x.관리자,e:fmt1(x.e),t:fmt(x.t),p:fmtD2(x.per),pay:x.pay?fmt(x.pay):'-'};}),cutLabel:'인당 6↑',n:50});return true;}
+  if(key==='each01'){var ea=eachRank01();
+    prtOpen({title:'[1월] 사업국 달성률',sub:'달성률 순위제 · 순증 1↑ 80/60/40/30/20만 · 1↓ 50/40/30/20/10만 · 최소 10만 보장',
+      cols:[{h:'사업국',k:'nm'},{h:'사업국장',k:'mg'},{h:'목표',k:'mk',num:1},{h:'순증',k:'sn',num:1},{h:'달성률(%)',k:'a',num:1,hi:1},{h:'시상금',k:'pay',num:1,hi:1}],
+      rows:ea.map(function(x){return {_rank:x.rank,_code:x.key,_win:x.up,_fail:x.up?[]:['sn'],nm:x.소속명,mg:x.관리자,mk:fmt(Math.round(x.mok)),sn:fmt1(x.sun),a:fmt1(x.ach),pay:fmt(x.pay)};}),cutLabel:'순증 1↑ 상향 지급',n:50});return true;}
+  if(key==='abr01'){var ab=abrRank01();
+    prtOpen({title:'[상반기] 사업국장 해외연수',sub:'상반기 누적 달성률 1~5위 · 과목순증 1↑ · 28년 1월 집행',
+      cols:[{h:'사업국',k:'nm'},{h:'사업국장',k:'mg'},{h:'누적목표',k:'mk',num:1},{h:'누적순증',k:'sn',num:1},{h:'달성률(%)',k:'a',num:1,hi:1}],
+      rows:ab.map(function(x){return {_rank:x.rank,_code:x.key,_win:x.win,_fail:x.ok?[]:['sn'],nm:x.소속명,mg:x.관리자,mk:fmt(Math.round(x.mok)),sn:fmt1(x.sun),a:fmt1(x.ach)};}),cut:5,cutLine:true,cutLabel:'5명',n:43});return true;}
+  if(key==='bb01'){var L=bbRows01();
+    prtOpen({title:'[1월] 영업본부 시책운영',sub:'기본 배정 + ① 월성과(순증 1↑ 또는 인당 6.5↑) + ② D순증 인당 순위 + ③ 2월 퇴회율 5.0%↓ 순위 (단위: 만원)',
+      cols:[{h:'영업본부',k:'nm'},{h:'본부장',k:'mg'},{h:'1월 순증',k:'s',num:1},{h:'인당입회',k:'pi',num:1},{h:'D순증',k:'d',num:1},{h:'2월 퇴회율(%)',k:'r',num:1},{h:'기본',k:'b',num:1},{h:'①',k:'w',num:1},{h:'②',k:'ds',num:1},{h:'③',k:'tp',num:1},{h:'합계',k:'t',num:1,hi:1}],
+      rows:L.map(function(x,i){return {_rank:i+1,_code:x.code,nm:x.nm,mg:x.mg,s:fmt1(x.sun),pi:fmtD2(x.per),d:fmt(x.D),r:x.rate!=null?fmtD2(x.rate):'-',b:fmt(x.base),w:x.wol?fmt(x.wol):'-',ds:x.dsn?fmt(x.dsn):'-',tp:x.tp?fmt(x.tp):'-',t:fmt(x.tot)};}),n:4,noAdj:true});return true;}
+  return false;}
+
 function incJuly(){
+  if(isJanView()){
+    if(S.type==='teacher')return janTeacher();
+    if(S.type==='org'&&S.pos==='지구')return janJigu();
+    if(S.type==='org'&&S.pos==='지국')return janJiguk();
+    if(S.type==='org'&&S.pos==='사업국')return janEop();
+    if(S.type==='org'&&S.pos==='총국')return janBonbu();
+  }
   if(isDecView()){
     if(S.type==='teacher')return julTeacherDec();
     if(S.type==='org'&&S.pos==='지구')return julJiguDec();
@@ -3326,8 +3688,8 @@ function mastaTopJulyCard(){
 function curMonth(){
   var d=(APP.meta&&APP.meta.date)||'';
   var m=/(\d{4})년\s*(\d{1,2})월/.exec(d);
-  if(m)return Number(m[2]);
-  return new Date().getMonth()+1;
+  if(m)return (Number(m[1])-2026)*12+Number(m[2]);   // 26년 1~12 · 27년 1월=13 … (연도 넘김)
+  var t=new Date();return (t.getFullYear()-2026)*12+t.getMonth()+1;
 }
 function julTeacherSep(){
   // 9월 교사 인센티브: 월성과(순증6↑·전기그릴) / 온공순증(급간) / 온공Top
@@ -3760,8 +4122,9 @@ function chongManage(mode){
   var rerender=(mode==='inc')?'renderIncentive':'renderUser';
   var lvtab='<div class="rtog jsub" style="margin-bottom:14px">'+lvs.map(function(l){return '<button class="rtb'+(S._cmLv===l?' on':'')+'" onclick="S._cmLv=\''+l+'\';'+rerender+'()">'+l+'</button>';}).join('')+'</div>';
   var orgs=(APP.org[S._cmLv]||[]).filter(function(o){return (o.소속코드||'').charAt(0)===myCh;});
-  var head='<div class="mt">🏫 '+chName+'총국 관리 · '+(mode==='inc'?'인센티브':'시상')+'</div>'
-    +'<div class="ib gr">📅 '+(APP.meta.date||'')+' · 산하 '+S._cmLv+' '+fmt(orgs.length)+'개 · 우리 총국 기준으로 조회돼요</div>'
+  var _bb=(curMonth()>=13||isJanView()),_ul=_bb?'본부':'총국';
+  var head='<div class="mt">🏫 '+(_bb?bbNm((S.user.소속코드||'').charAt(0)):chName+'총국')+' 관리 · '+(mode==='inc'?'인센티브':'시상')+'</div>'
+    +'<div class="ib gr">📅 '+(APP.meta.date||'')+' · 산하 '+S._cmLv+' '+fmt(orgs.length)+'개 · 우리 '+_ul+' 기준으로 조회돼요</div>'
     +lvtab;
   return head+(mode==='inc'?cmIncentive():cmSisang(orgs));
 }
@@ -3893,6 +4256,7 @@ function cmIncentive11(){
   return '<div style="margin-top:6px"><div class="stl">💰 '+lv+' 인센티브 (우리 총국 달성 현황 · 11월)</div>'+cards+'</div>';
 }
 function cmIncentive(){
+  if(isJanView())return cmIncentive01();
   if(isDecView())return cmIncentive12();
   if(isNovView())return cmIncentive11();
   if(curMonth()>=10)return cmIncentive10();
@@ -4061,8 +4425,8 @@ function myOrg(){
   var rankRow=(S.pos==='총국')
     ?''
     :'<div class="sr2">'
-      +'<div class="sb flip"><div class="slb">전사 순위<br>('+S.pos+' '+tot.toLocaleString()+'개 중)</div><div class="sn y">'+r.순위+'위'+rankDeltaBr(APP.prevO,r.소속코드,r.순위)+'</div></div>'
-      +'<div class="sb flip"><div class="slb">총국 순위<br>('+S.pos+' '+(r.총국총원?r.총국총원.toLocaleString():'-')+'개 중)</div><div class="sn bl">'+(r.총국순위||'-')+'위'+rankDeltaBr(APP.prevO,r.소속코드,r.총국순위,'c')+'</div></div></div>';
+      +'<div class="sb flip"><div class="slb">전사 순위<br>('+posLbl(S.pos)+' '+tot.toLocaleString()+'개 중)</div><div class="sn y">'+r.순위+'위'+rankDeltaBr(APP.prevO,r.소속코드,r.순위)+'</div></div>'
+      +'<div class="sb flip"><div class="slb">'+(curMonth()>=13?'본부':'총국')+' 순위<br>('+posLbl(S.pos)+' '+(r.총국총원?r.총국총원.toLocaleString():'-')+'개 중)</div><div class="sn bl">'+(r.총국순위||'-')+'위'+rankDeltaBr(APP.prevO,r.소속코드,r.총국순위,'c')+'</div></div></div>';
 
   var meetMin=(r.과목순증>=1&&r.디지털순증>=1);
   var oitems=[['과목순증',r.과목순증],['온공 약정 점수',r.특별점수],['디지털순증',r.디지털순증],['태블릿점수',r.태블릿점수],['SKN재약정점수',r.스구N재약정]];
@@ -4075,8 +4439,8 @@ function myOrg(){
     +'</div>';
 
   return '<div class="mt">내 실적</div>'
-    +'<div class="ib gr">📅 기준일: '+(APP.meta.date||'')+'&nbsp;·&nbsp;'+S.pos+' '+tot.toLocaleString()+'개 집계</div>'
-    +'<div class="hc"><div class="ht"><div class="av av-sq">'+sn+'</div><div><div class="hn">'+r.관리자명+'</div><div class="hsb"><span class="bpos b">'+S.pos+'</span> · '+r.소속명+'</div></div></div>'
+    +'<div class="ib gr">📅 기준일: '+(APP.meta.date||'')+'&nbsp;·&nbsp;'+posLbl(S.pos)+' '+tot.toLocaleString()+'개 집계</div>'
+    +'<div class="hc"><div class="ht"><div class="av av-sq">'+sn+'</div><div><div class="hn">'+r.관리자명+'</div><div class="hsb"><span class="bpos b">'+posLbl(S.pos)+'</span> · '+r.소속명+'</div></div></div>'
     +'<div class="sr">'
     +'<div class="sb flip"><div class="slb">과목순증</div><div class="sn'+(r.과목순증<0?' r':' g')+'">'+fmt1(r.과목순증)+'</div></div>'
     +'<div class="sb flip"><div class="slb">디지털순증</div><div class="sn'+(r.디지털순증<0?' r':' g')+'">'+fmt(r.디지털순증)+'</div></div>'
@@ -4601,7 +4965,7 @@ function anaDim(mk){return new Date(+mk.slice(0,4),+mk.slice(5),0).getDate();}
 function anaDow(mk,d){return new Date(Date.UTC(+mk.slice(0,4),+mk.slice(5)-1,d)).getUTCDay();}
 // 공휴일(대체공휴일 포함) · 주말과 마찬가지로 전 영업일 실적에 합산 · 회사 영업일 기준(「일자별 입회현황」: 5/1 휴무, 7/17 휴무, 9/28 영업)
 var ANA_HOL={'2026-01-01':1,'2026-02-16':1,'2026-02-17':1,'2026-02-18':1,'2026-03-02':1,'2026-05-01':1,'2026-05-05':1,'2026-05-25':1,'2026-06-03':1,'2026-07-17':1,'2026-08-17':1,'2026-09-24':1,'2026-09-25':1,'2026-10-05':1,'2026-10-09':1,'2026-12-25':1,
-  '2027-01-01':1,'2027-02-08':1,'2027-02-09':1,'2027-03-01':1,'2027-05-05':1,'2027-05-13':1,'2027-08-16':1,'2027-09-14':1,'2027-09-15':1,'2027-09-16':1,'2027-10-04':1,'2027-10-11':1,'2027-12-27':1};
+  '2027-01-01':1,'2027-02-08':1,'2027-02-09':1,'2027-03-01':1,'2027-05-03':1,'2027-05-05':1,'2027-05-13':1,'2027-07-19':1,'2027-08-16':1,'2027-09-14':1,'2027-09-15':1,'2027-09-16':1,'2027-10-04':1,'2027-10-11':1,'2027-12-27':1};
 function anaIsBiz(mk,d){var w=anaDow(mk,d);if(w===0||w===6)return false;return !ANA_HOL[mk+'-'+(d<10?'0':'')+d];}
 function anaEff(mk,d){var x=d;while(x>=1&&!anaIsBiz(mk,x))x--;if(x<1){x=d;var dim=anaDim(mk);while(x<=dim&&!anaIsBiz(mk,x))x++;}return x;}   // 주말·공휴일 → 전 영업일
 function anaSegEnds(mk){return [8,15,23,anaDim(mk)];}
@@ -5112,13 +5476,13 @@ function adminInc(){
   var cm=curMonth(), pm=cm-1;
   if(!S._imonthSet)S.imonth=String(cm);
   if([String(cm),String(pm)].indexOf(S.imonth)<0)S.imonth=String(cm);
-  var months=[{id:String(cm),l:cm+'월'},{id:String(pm),l:pm+'월 (확정)'}];
+  var months=[{id:String(cm),l:mNo(cm)+'월'},{id:String(pm),l:mNo(pm)+'월 (확정)'}];
   var mtab='<div class="montab">'+months.map(function(m){return '<button class="monb'+(S.imonth===m.id?' on':'')+'" onclick="S.imonth=\''+m.id+'\';S._imonthSet=1;renderAdmin()">'+m.l+'</button>';}).join('')+'</div>';
   if(S.imonth===String(cm))return mtab+adminInc7();
   // 지난달(확정): 월 전환 때 보관한 확정 데이터(inc_YYYY-MM)가 있으면 그 달 인센티브 통계를 그대로 재현
-  var pk='2026-'+(pm<10?'0':'')+pm, bm=((APP.q3cum||{}).byMonth||{})[pk];
-  if(bm&&APP.monthView[pk]===undefined){loadMonthView(pk).then(function(){renderAdmin();});return mtab+'<div class="ib bl">'+pm+'월 확정 데이터를 불러오는 중…</div>';}
-  if(bm&&APP.monthView[pk])return mtab+'<div class="ib gr" style="margin-bottom:8px">📌 <b>'+pm+'월 확정</b> · '+monthEndLabel(pk)+' 기준</div>'+withMonthView(pk,function(){return adminInc7();});
+  var pk=mIdxKey(pm), bm=((APP.q3cum||{}).byMonth||{})[pk];
+  if(bm&&APP.monthView[pk]===undefined){loadMonthView(pk).then(function(){renderAdmin();});return mtab+'<div class="ib bl">'+mNo(pm)+'월 확정 데이터를 불러오는 중…</div>';}
+  if(bm&&APP.monthView[pk])return mtab+'<div class="ib gr" style="margin-bottom:8px">📌 <b>'+mNo(pm)+'월 확정</b> · '+monthEndLabel(pk)+' 기준</div>'+withMonthView(pk,function(){return adminInc7();});
   return mtab+adminIncFixedMonth(pm);
 }
 function ongTopStat(lv){
@@ -5313,6 +5677,7 @@ function adminInc10(){
   return head+body;
 }
 function adminInc7(){
+  if(isJanView())return adminInc01();
   if(isDecView())return adminInc12();
   if(isNovView())return adminInc11();
   if(curMonth()>=10)return adminInc10();
@@ -5673,7 +6038,8 @@ function decT(arr){if(!arr||!arr.length)return [];if(!Array.isArray(arr[0]))retu
 
 // ===== 인쇄 엔진 =====
 var PRT={rows:null,title:'',sub:'',cols:null,cut:0,cutLabel:'',n:30};
-function chongNameOf(code){return chNm((code||'').charAt(0))+'총국';}
+function chongNameOf(code){if(curMonth()>=13)return bbNm((code||'').charAt(0));return chNm((code||'').charAt(0))+'총국';}
+function posLbl(p){return (p==='총국'&&curMonth()>=13)?'영업본부':p;}   // 27년 1월부터 총국 → 영업본부
 // ===== 공유자료 급간 색상: 시상금(금액) 급간별 연한색 · 달성 시 진한색 · 잔여 수치 빨강 =====
 // ===== 누적 달성률 월별 분해: ~전월 누적 · 당월 · ~당월 누적 (범위 내 월이 1개면 당월만) =====
 function perMonths(q){var lk=liveKey();return qr(q).filter(function(mk){return mk<=lk;});}
@@ -6692,6 +7058,7 @@ function prtExcel(){
 // ===== 인센티브별 명단 출력 (관리자) =====
 function isb(fn){fn=tmWrap(fn);return '<button class="isbtn" onclick="'+fn+'">📤 공유</button>';}
 function prtIncList(key){
+  if(prtJan(key))return;   // 27년 1월 명단
   // ── 10월(4분기) 공유 명단 ──
   if(key==='jigud10'){
     var arr=[];Object.keys(APP.q3cur||{}).forEach(function(c){var o=APP.q3cur[c];if(o.lv!=='지구')return;var r=jiguD10Row(c);if(!r)return;
@@ -7333,7 +7700,9 @@ function buildSejongToi(){
   });
   return {data:out,raw:{}};
 }
-function curMonthKey(){var m=curMonth();return '2026-'+(m<10?'0':'')+m;}
+function mIdxKey(m){var y=2026+Math.floor((m-1)/12),mo=((m-1)%12)+1;return y+'-'+(mo<10?'0':'')+mo;}   // 월 번호(13=27년 1월) → YYYY-MM
+function mNo(m){return ((m-1)%12)+1;}   // 월 번호 → 화면 표시 월
+function curMonthKey(){return mIdxKey(curMonth());}
 function parseCross(data){
   if(!data)return APP.incCross||{};
   var wb=XLSX.read(data,{type:'array'});var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
@@ -7571,6 +7940,7 @@ async function freezeMonthIfChanged(newDate){
   }
   var tm={};(APP.incList||[]).forEach(function(x){tm[x.교사번호]=Number(x.마스타순증)||0;});
   var ft=APP.frozenTeaMonths||{};ft.byMonth=ft.byMonth||{};ft.byMonth[oldKey]=tm;
+  var tf={};(APP.teachers||[]).forEach(function(t){if(t.교사번호)tf[t.교사번호]=[Number(t.과목순증)||0,Number(t.퇴회)||0,Number(t.전월말관리과목)||0,Number(t.근무기간)||0,t.소속코드||'',t.교사명||'',t.소속명||''];});ft.full=ft.full||{};ft.full[oldKey]=tf;   // 27년 분기·반기 교사 시상(녹지원·양평 포이시스) 누적용
   await saveFile('cumulative/frozen_tea_months.json',JSON.stringify(ft),'freeze tea '+oldKey);
   APP.frozenTeaMonths=ft;
   if(APP.jaeyak)await saveFile('cumulative/jaeyak_'+oldKey+'.json',JSON.stringify({month:oldKey,data:APP.jaeyak}),'freeze jaeyak '+oldKey);
